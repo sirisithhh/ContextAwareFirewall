@@ -1,0 +1,4 @@
+policy,monitor_threshold,rate_limit_threshold,block_threshold,attack_blocking_rate_percent,attack_containment_rate_percent,benign_false_block_rate_percent,benign_disruption_rate_percent,allow_count,monitor_count,rate_limit_count,block_count
+Conservative Blocking,25,50,90,86.91,99.27,0.55,47.02,1765,576,5632,26553
+Balanced,30,60,80,89.19,95.06,4.25,23.65,1834,2727,2570,27395
+Current Policy,25,50,75,90.81,99.27,7.25,47.02,1765,576,4173,28012

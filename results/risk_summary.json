@@ -1,0 +1,28 @@
+{
+  "model": "C:\\Users\\Niharika\\OneDrive\\Desktop\\context-aware-adaptive firewall\\results\\context_dnn.keras",
+  "assessment": "Held-out test set; simulated policy only",
+  "test_records": 34526,
+  "thresholds": {
+    "allow_below": 25.0,
+    "monitor_below": 50.0,
+    "rate_limit_below": 75.0,
+    "block_at_or_above": 75.0
+  },
+  "mean_risk_score": 86.112,
+  "median_risk_score": 95.999,
+  "action_counts": {
+    "ALLOW": 1765,
+    "MONITOR": 576,
+    "RATE_LIMIT": 4173,
+    "BLOCK": 28012
+  },
+  "actual_attack_records": 30526,
+  "actual_benign_records": 4000,
+  "attacks_blocked": 27722,
+  "attacks_rate_limited": 2582,
+  "attacks_allowed": 19,
+  "benign_records_blocked": 290,
+  "benign_records_rate_limited": 1591,
+  "benign_records_allowed": 1746,
+  "policy_note": "Thresholds and severity weights are illustrative. This script does not modify a real firewall. Evaluate false positives and false negatives before considering operational use."
+}

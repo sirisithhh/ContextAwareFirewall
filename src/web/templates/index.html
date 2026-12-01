@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive Firewall Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234f8cff'/%3E%3Cpath d='M12 4.5 6.5 6.8v4.4c0 3.5 2.4 6.4 5.5 7.3 3.1-.9 5.5-3.8 5.5-7.3V6.8L12 4.5Z' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+<script>
+  (function(){var t=null;try{t=localStorage.getItem('fw-theme');}catch(_){}
+    if(!t)t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+    document.documentElement.dataset.theme=t;})();
+</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0c0f;--surface:#101318;--surface-2:#151920;--surface-3:#1c212a;
+  --border:#20252d;--border-2:#2c323c;
+  --text:#e6e9ef;--text-2:#a1a9b7;--text-3:#6b7483;
+  --accent:#4f8cff;--accent-soft:rgba(79,140,255,.13);
+  --allow:#3fb68b;--monitor:#d4ae48;--rate:#e2893a;--block:#ef5a50;--drop:#c43d39;--quar:#a77be8;
+  --grid:rgba(255,255,255,.06);--scrim:rgba(4,6,10,.55);
+  --shadow:0 16px 40px rgba(0,0,0,.5);
+  --sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f5f7;--surface:#ffffff;--surface-2:#f6f7f9;--surface-3:#eceef2;
+  --border:#e3e6eb;--border-2:#d2d7de;
+  --text:#111722;--text-2:#4b5565;--text-3:#8a92a0;
+  --accent:#2563eb;--accent-soft:rgba(37,99,235,.09);
+  --allow:#13916a;--monitor:#a68012;--rate:#c56914;--block:#d63a31;--drop:#a22925;--quar:#7c4ed0;
+  --grid:rgba(15,23,42,.07);--scrim:rgba(15,23,42,.25);
+  --shadow:0 16px 40px rgba(15,23,42,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;
+  font-feature-settings:"cv11","ss01";overflow:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.dim{color:var(--text-2)}.faint{color:var(--text-3)}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:228px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:100vh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 14px 0 16px;
+  background:var(--surface);border-bottom:1px solid var(--border);min-width:0}
+.brand{display:flex;align-items:center;gap:10px;width:200px;flex:none}
+.mark{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--accent);color:#fff}
+.mark svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+.brand b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.01em}
+.brand span{display:block;font-size:11px;color:var(--text-3);margin-top:-1px}
+.status{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.mode{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--allow);white-space:nowrap}
+.mode i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
+.mode.run i{animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 6px color-mix(in srgb,currentColor 0%,transparent)}}
+.mode.paused{color:var(--text-3)}.mode.off{color:var(--block)}.mode.live{color:var(--quar)}
+.prog{display:flex;align-items:center;gap:10px;flex:1;max-width:420px;min-width:120px}
+.track{flex:1;height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s ease}
+.prog span{font-size:11.5px;color:var(--text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tags{display:flex;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid var(--border);border-radius:6px;
+  font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.tag b{font-weight:550;color:var(--text-2)}
+.ctl{display:flex;align-items:center;gap:6px;margin-left:auto}
+.btn{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.icon{width:30px;padding:0;justify-content:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{height:26px;font-size:12px;padding:0 8px}
+.speed{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid var(--border-2);border-radius:7px;font-size:12px;color:var(--text-2)}
+.speed input{width:84px;accent-color:var(--accent)}
+.speed b{min-width:28px;text-align:right;font-weight:550;color:var(--text);font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;padding:2px;gap:2px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface-2)}
+.seg button{height:24px;padding:0 9px;border:0;border-radius:6px;background:none;color:var(--text-2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border-2),0 1px 2px rgba(0,0,0,.18)}
+
+.rail{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 10px;overflow:auto}
+.sec{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:10px 10px 6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:7px;color:var(--text-2);font-weight:500;cursor:pointer;user-select:none}
+.nav a:hover{background:var(--surface-2);color:var(--text)}
+.nav a.on{background:var(--accent-soft);color:var(--text)}
+.nav a.on svg{color:var(--accent)}
+.nav a .n{margin-left:auto;font:500 11px var(--mono);color:var(--text-3)}
+.nav a kbd{display:none}
+.railnote{margin-top:auto;padding:12px 10px 4px;font-size:11.5px;color:var(--text-3);line-height:1.55}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin-top:10px;align-items:center}
+kbd{font:500 10.5px var(--mono);padding:1px 5px;border:1px solid var(--border-2);border-bottom-width:2px;border-radius:4px;color:var(--text-2);background:var(--surface-2);text-align:center}
+
+main{overflow:auto;padding:20px 24px 48px;min-width:0}
+.view{display:none;max-width:1560px}
+.view.on{display:block;animation:in .22s ease}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.vh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.vh h1{font-size:19px;font-weight:650;letter-spacing:-.02em;margin:0}
+.vh p{margin:0;color:var(--text-3);font-size:12.5px}
+.vh .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{position:relative;display:inline-flex;align-items:center}
+.search svg{position:absolute;left:9px;color:var(--text-3);width:14px;height:14px}
+.search input{height:30px;width:260px;padding:0 10px 0 30px;border:1px solid var(--border-2);border-radius:7px;background:var(--surface);outline:none;font-size:12.5px}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:0;display:flex;flex-direction:column}
+.ch{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);min-height:44px}
+.ch h3{margin:0;font-size:12.5px;font-weight:600}
+.ch .sub{font-size:12px;color:var(--text-3)}
+.ch .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.cb{padding:14px}
+.g{display:grid;gap:14px}
+.g-main{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-host{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.mt{margin-top:14px}
+.empty{padding:28px 14px;text-align:center;color:var(--text-3);font-size:12.5px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.kpi{padding:13px 14px 10px}
+.kpi .k{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)}
+.kpi .k .q{margin-left:auto;font-size:11px;color:var(--text-3)}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.1;margin-top:7px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:2px;letter-spacing:0}
+.kpi .f{font-size:11.5px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi canvas{margin-top:8px}
+canvas{display:block;width:100%}
+
+/* actions */
+.c-ALLOW{--c:var(--allow)}.c-MONITOR{--c:var(--monitor)}.c-RATE_LIMIT{--c:var(--rate)}
+.c-BLOCK{--c:var(--block)}.c-DROP_BY_RULE{--c:var(--drop)}.c-QUARANTINE{--c:var(--quar)}
+.act{display:inline-flex;align-items:center;gap:6px;height:21px;padding:0 8px 0 7px;border-radius:5px;font-size:11.5px;font-weight:550;
+  white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.act i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+:root[data-theme="dark"] .c-DROP_BY_RULE.act{color:#f08883}
+.rk{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.rk b{font-weight:600;min-width:24px;text-align:right;font-variant-numeric:tabular-nums}
+.rk s{display:block;position:relative;width:40px;height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden;text-decoration:none}
+.rk s i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:550;
+  background:var(--surface-3);color:var(--text-2);white-space:nowrap}
+.badge.q{background:color-mix(in srgb,var(--quar) 15%,transparent);color:var(--quar)}
+.badge.b{background:color-mix(in srgb,var(--block) 14%,transparent);color:var(--block)}
+.badge.ok{background:color-mix(in srgb,var(--allow) 14%,transparent);color:var(--allow)}
+.badge.w{background:color-mix(in srgb,var(--rate) 15%,transparent);color:var(--rate)}
+
+/* feed */
+.feed{height:420px;overflow:hidden;position:relative}
+.feed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--surface));pointer-events:none}
+.fr{display:grid;grid-template-columns:52px 124px minmax(0,1fr) 84px 104px;gap:10px;align-items:center;height:35px;padding:0 14px;
+  border-bottom:1px solid var(--border);cursor:pointer}
+.fr:hover{background:var(--surface-2)}
+.fr.new{animation:rowin .35s ease}
+@keyframes rowin{from{opacity:0}to{opacity:1}}
+.t.compact th,.t.compact td{padding-left:8px;padding-right:8px}
+.t.compact th:first-child,.t.compact td:first-child{padding-left:14px}
+.t.compact .repcell s{width:36px}
+.fr.pin{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.fr .sq{color:var(--text-3);font:11px var(--mono)}
+.fr .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
+.fr .lb em{font-style:normal;color:var(--text-3)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-3)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+
+/* mix */
+.mixbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-3);gap:2px}
+.mixbar i{display:block;height:100%;background:var(--c);transition:flex-grow .5s ease;min-width:0}
+.mixlist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.mixlist div{font-size:11.5px;color:var(--text-3)}
+.mixlist div b{display:block;font-size:15px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.mixlist div span{display:inline-flex;align-items:center;gap:5px}
+.mixlist div span i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+
+/* tables */
+.tw{overflow:auto}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.t th{position:sticky;top:0;z-index:1;background:var(--surface);text-align:left;font-weight:500;font-size:11.5px;color:var(--text-3);
+  padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.t td{padding:0 12px;height:36px;border-bottom:1px solid var(--border);white-space:nowrap}
+.t tbody tr{cursor:pointer}
+.t tbody tr:hover td{background:var(--surface-2)}
+.t th.num,.t td.num{text-align:right}
+.t td.wrap{color:var(--text-2);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+body.dopen .toasts{right:490px}
+.t td.ell{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.miss{color:var(--block)}.hit{color:var(--allow)}
+.repcell{display:inline-flex;align-items:center;gap:8px}
+.repcell s{display:block;width:56px;height:4px;border-radius:2px;background:var(--surface-3);position:relative;overflow:hidden;text-decoration:none}
+.repcell s i{position:absolute;left:0;top:0;bottom:0}
+
+/* context */
+.ctxh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctxh .ip{font:600 15px var(--mono);letter-spacing:-.02em}
+.ctxh .act{margin-left:auto}
+.path{position:relative;height:30px;margin:16px 0 6px}
+.zones{position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;overflow:hidden;display:flex;gap:2px}
+.zones i{display:block;height:100%;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.mk{position:absolute;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;transition:left .35s ease}
+.mk.ml{border:2px solid var(--text-2);background:var(--surface)}
+.mk.dr{background:var(--c);box-shadow:0 0 0 3px var(--surface)}
+.thl{position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--text);opacity:.65;border-radius:1px}
+.scale{position:relative;height:14px;font:10.5px var(--mono);color:var(--text-3)}
+.scale span{position:absolute;top:0;transform:translateX(-50%)}
+.scale span:first-child{transform:none}.scale span:last-child{transform:translateX(-100%)}
+.pathleg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.pathleg div{font-size:11px;color:var(--text-3);display:flex;flex-direction:column;gap:2px}
+.pathleg b{font-size:15px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.pathleg .sw{display:inline-flex;align-items:center;gap:5px}
+.pathleg .sw i{width:9px;height:9px;border-radius:50%}
+.dims{display:grid;gap:9px;margin-top:14px}
+.dm{display:grid;grid-template-columns:156px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:12px}
+.dm span:first-child{color:var(--text-2)}
+.meter{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px;transition:width .35s ease}
+.dm .num{color:var(--text-2);font-size:11.5px}
+.hr{height:1px;background:var(--border);margin:14px 0}
+
+/* hosts */
+.hostgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:12px}
+.hc{padding:13px 14px;cursor:pointer;transition:border-color .15s,transform .15s}
+.hc:hover{border-color:var(--border-2);transform:translateY(-1px)}
+.hc .top1{display:flex;align-items:center;gap:8px}
+.hc .ip{font:600 13px var(--mono)}
+.hc .top1 .badge{margin-left:auto}
+.hc .meta{font-size:11.5px;color:var(--text-3);margin:4px 0 10px}
+.hc .rep{display:flex;align-items:center;gap:10px}
+.hc .rep .meter{flex:1}
+.hc .rep b{font-size:12px;font-weight:600;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.hc .st{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:var(--text-3)}
+.hc .st b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);cursor:pointer;font-size:12.5px;margin-bottom:12px}
+.back:hover{color:var(--text)}
+.hosthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hosthead .ip{font:650 20px var(--mono);letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;background:var(--border);border-top:1px solid var(--border);margin:14px -14px -14px;border-radius:0 0 10px 10px;overflow:hidden}
+.stats div{background:var(--surface);padding:10px 14px;font-size:11.5px;color:var(--text-3)}
+.stats b{display:block;font-size:16px;font-weight:600;color:var(--text);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.rule:last-child{border-bottom:0}
+.rule .rid{font:500 11.5px var(--mono);color:var(--text-2)}
+.rule .rs{grid-column:1/-1;font-size:12px;color:var(--text-3)}
+.rule.active{background:color-mix(in srgb,var(--quar) 7%,transparent);margin:0 -14px;padding:10px 14px}
+
+/* analytics */
+.cls{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:12.5px;padding:6px 0}
+.cls .num{color:var(--text-3);font-size:12px}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:stretch}
+.cm .ax{font-size:11px;color:var(--text-3);display:flex;align-items:center;justify-content:center;padding:4px}
+.cm .ax.v{writing-mode:vertical-rl;transform:rotate(180deg)}
+.cell{border-radius:8px;padding:14px 12px;text-align:center;background:color-mix(in srgb,var(--c) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.cell b{display:block;font-size:24px;font-weight:650;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cell span{font-size:11.5px;color:var(--text-2)}
+.mrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:14px}
+.mrow div{background:var(--surface);padding:10px 12px;font-size:11.5px;color:var(--text-3)}
+.mrow b{display:block;font-size:18px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
+.chartwrap{position:relative;padding:12px 14px 10px}
+.tip{position:absolute;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--surface);border:1px solid var(--border-2);
+  border-radius:7px;box-shadow:var(--shadow);padding:7px 9px;font-size:11.5px;white-space:nowrap;min-width:120px}
+.tip div{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tip div span{display:inline-flex;align-items:center;gap:6px;color:var(--text-2)}
+.tip div i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+.tip b{font-variant-numeric:tabular-nums}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100vw);z-index:61;background:var(--surface);border-left:1px solid var(--border);
+  box-shadow:var(--shadow);transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.75,.2,1);display:flex;flex-direction:column}
+body.dopen .scrim{opacity:1;pointer-events:auto}
+body.dopen .drawer{transform:none}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.dh h2{margin:0;font-size:14px;font-weight:600}
+.dh .sub{font-size:12px;color:var(--text-3)}
+.dh .btn{margin-left:auto}
+.db{padding:16px;overflow:auto;flex:1}
+.dsec{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:20px 0 8px}
+.dsec:first-child{margin-top:0}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;font-size:12.5px}
+.kv dt{color:var(--text-3)}.kv dd{margin:0;word-break:break-word}
+.reason{padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;color:var(--text-2);margin-top:10px}
+.reason b{color:var(--text);font-weight:550}
+
+/* toasts */
+.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:70}
+.toast{width:310px;background:var(--surface);border:1px solid var(--border-2);border-radius:9px;box-shadow:var(--shadow);padding:10px 12px 10px 14px;
+  position:relative;overflow:hidden;animation:tin .3s ease;cursor:pointer}
+.toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.toast .ti{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.toast .td{font-size:12px;color:var(--text-2);margin-top:2px}
+.toast.out{animation:tout .3s ease forwards}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateX(24px)}}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:5px;border:2px solid var(--surface)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* responsive */
+@media(max-width:1380px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tags{display:none}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1100px){
+  .shell{grid-template-columns:60px minmax(0,1fr)}
+  .rail{padding:12px 8px}.nav a{justify-content:center;padding:0}.nav a span,.nav a .n,.sec,.railnote{display:none}
+  .brand{width:auto}.brand div{display:none}
+  .g-main,.g-2,.g-host{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+  body{overflow:auto}
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:auto;min-height:100vh}
+  .top{flex-wrap:wrap;height:auto;padding:10px 12px;gap:10px}
+  .brand{display:none}
+  .ctl{order:1;width:100%;margin-left:0}
+  .speed{flex:1}.speed input{flex:1;width:auto;min-width:40px}
+  .status{order:2;flex-basis:100%}
+  .prog{max-width:none}
+  .rail{flex-direction:row;padding:6px 8px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}
+  .nav{flex-direction:row}.nav a{padding:0 12px}
+  main{padding:16px 12px 40px;overflow:visible}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fr{grid-template-columns:110px minmax(0,1fr) 92px}.fr .sq,.fr .rk{display:none}
+  .search input{width:100%}.search{flex:1}
+  .mixlist{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pathleg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dm{grid-template-columns:120px minmax(0,1fr) 28px}
+  .cls{grid-template-columns:110px minmax(0,1fr) 92px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-flows" viewBox="0 0 24 24"><path d="M4 7h12M4 12h16M4 17h9"/><path d="m17 4 3 3-3 3"/></symbol>
+  <symbol id="i-hosts" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" rx="1.5"/><rect x="3.5" y="14" width="17" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></symbol>
+</svg>
+
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><svg><use href="#i-shield"/></svg></div>
+      <div><b>Adaptive Firewall</b><span>Operations console</span></div>
+    </div>
+    <div class="status">
+      <span class="mode run" id="modeTag"><i></i><span id="modeTxt">Replay</span></span>
+      <div class="prog" title="Replay progress through the held-out test set">
+        <div class="track"><i id="progBar"></i></div>
+        <span id="progTxt">—</span>
+      </div>
+      <div class="tags">
+        <span class="tag">geo <b id="geoTag">—</b></span>
+        <span class="tag">context <b id="ctxTag">—</b></span>
+        <span class="tag">uptime <b id="upTag">—</b></span>
+      </div>
+    </div>
+    <div class="ctl">
+      {% if allow_live %}<div class="seg" role="group" aria-label="Source"><button id="btnReplay" class="on">Replay</button><button id="btnLive">Live capture</button></div>{% endif %}
+      <button class="btn primary" id="btnPlay" title="Pause / resume (Space)"><svg class="i"><use href="#i-pause"/></svg><span>Pause</span></button>
+      <button class="btn icon" id="btnRestart" title="Restart replay" aria-label="Restart replay"><svg class="i"><use href="#i-restart"/></svg></button>
+      <label class="speed" title="Flows per second">Speed <input id="speed" type="range" min="2" max="400" value="25" aria-label="Flows per second"><b id="spd">25</b></label>
+      <button class="btn icon" id="btnTheme" title="Toggle theme" aria-label="Toggle theme"><svg class="i"><use href="#i-sun"/></svg></button>
+    </div>
+  </header>
+
+  <aside class="rail">
+    <div class="sec">Monitor</div>
+    <nav class="nav" aria-label="Views">
+      <a data-view="overview" class="on"><svg class="i"><use href="#i-grid"/></svg><span>Overview</span></a>
+      <a data-view="flows"><svg class="i"><use href="#i-flows"/></svg><span>Flows</span><em class="n" id="nFlows"></em></a>
+      <a data-view="hosts"><svg class="i"><use href="#i-hosts"/></svg><span>Hosts</span><em class="n" id="nHosts"></em></a>
+      <a data-view="rules"><svg class="i"><use href="#i-rules"/></svg><span>Firewall rules</span><em class="n" id="nRules"></em></a>
+      <a data-view="analytics"><svg class="i"><use href="#i-chart"/></svg><span>Analytics</span></a>
+    </nav>
+    <div class="railnote">
+      Every decision streams through the real detection model, context analyzer and stateful firewall engine. Click any flow or host to inspect it.
+      <div class="keys">
+        <kbd>Space</kbd><span>pause / resume</span>
+        <kbd>1–5</kbd><span>switch view</span>
+        <kbd>/</kbd><span>search flows</span>
+        <kbd>Esc</kbd><span>close panel</span>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- ============ OVERVIEW ============ -->
+    <section class="view on" id="v-overview">
+      <div class="vh"><h1>Overview</h1><p>CSE-CIC-IDS2018 · context-enhanced DNN · stateful adaptive policy</p></div>
+      <div class="kpis">
+        <div class="card kpi"><div class="k">Flows processed</div><div class="v" id="k_total">0</div><div class="f" id="k_total_f">—</div><canvas id="sp_total" data-h="26" style="height:26px"></canvas></div>
+        <div class="card kpi"><div class="k">Attacks blocked<span class="q">recall</span></div><div class="v" style="color:var(--allow)"><span id="k_recall">0</span><small>%</small></div><div class="f" id="k_recall_f">—</div><canvas id="sp_recall" data-h="26" style="height:26px"></canvas></div>
+        <div class="card kpi"><div class="k">Benign blocked<span class="q">FPR</span></div><div class="v" style="color:var(--block)"><span id="k_fpr">0</span><small>%</small></div><div class="f" id="k_fpr_f">—</div><canvas id="sp_fpr" data-h="26" style="height:26px"></canvas></div>
+        <div class="card kpi"><div class="k">Active rules</div><div class="v" id="k_rules">0</div><div class="f">nftables set</div><canvas id="sp_rules" data-h="26" style="height:26px"></canvas></div>
+        <div class="card kpi"><div class="k">Quarantined hosts</div><div class="v" style="color:var(--quar)" id="k_quar">0</div><div class="f" id="k_quar_f">repeat offenders</div><canvas id="sp_quar" data-h="26" style="height:26px"></canvas></div>
+        <div class="card kpi"><div class="k">Decision latency</div><div class="v"><span id="k_lat">0</span><small>µs</small></div><div class="f">mean per flow, rolling</div><canvas id="sp_lat" data-h="26" style="height:26px"></canvas></div>
+      </div>
+
+      <div class="g g-main">
+        <div class="card">
+          <div class="ch"><h3>Live decisions</h3><span class="sub">newest first · click to inspect</span></div>
+          <div class="feed" id="feed"><div class="empty">Waiting for flows…</div></div>
+          <div class="legend">
+            <span class="c-ALLOW"><i></i>Allow</span><span class="c-MONITOR"><i></i>Monitor</span><span class="c-RATE_LIMIT"><i></i>Rate limit</span>
+            <span class="c-BLOCK"><i></i>Block</span><span class="c-DROP_BY_RULE"><i></i>Drop by rule</span>
+          </div>
+        </div>
+        <div class="g" style="align-content:start">
+          <div class="card">
+            <div class="ch"><h3>Action mix</h3><span class="sub" id="mixSub">—</span></div>
+            <div class="cb"><div class="mixbar" id="mixBar"></div><div class="mixlist" id="mixList"></div></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Decisions over time</h3><span class="sub">stacked by action</span></div>
+            <div class="chartwrap"><canvas id="tl1" data-h="150" style="height:150px"></canvas><div class="tip" id="tip1"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="g g-main mt">
+        <div class="card">
+          <div class="ch"><h3>Context analyzer</h3><span class="sub" id="ctxSub">latest flagged flow</span><div class="r" id="ctxActions"></div></div>
+          <div class="cb" id="ctxPanel"><div class="empty">Waiting for a flagged flow…</div></div>
+        </div>
+        <div class="card">
+          <div class="ch"><h3>Top hosts</h3><span class="sub">by reputation</span><div class="r"><button class="btn sm" data-go="hosts">All hosts</button></div></div>
+          <div class="tw" style="max-height:372px">
+            <table class="t compact"><thead><tr><th>Source</th><th class="num">Reputation</th><th class="num">Flows</th><th class="num">Strikes</th><th class="num">Fail</th><th>Status</th></tr></thead>
+            <tbody id="topHosts"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FLOWS ============ -->
+    <section class="view" id="v-flows">
+      <div class="vh"><h1>Flows</h1><p id="flowCount">—</p>
+        <div class="r">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="flowSearch" placeholder="Search IP or attack type" aria-label="Search flows"></label>
+          <div class="seg" id="flowFilters" role="group" aria-label="Filter by action">
+            <button class="on" data-f="">All</button><button data-f="BLOCK">Blocked</button><button data-f="DROP_BY_RULE">Dropped</button>
+            <button data-f="RATE_LIMIT">Rate-limited</button><button data-f="MONITOR">Monitored</button><button data-f="ALLOW">Allowed</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tw" style="max-height:calc(100vh - 170px)">
+          <table class="t"><thead><tr>
+            <th>#</th><th class="num">t (s)</th><th>Source</th><th>Region</th><th>True label</th><th>Predicted</th>
+            <th class="num">ML risk</th><th class="num">Decision risk</th><th class="num">Threshold</th><th>Action</th><th>Rule</th><th>Reason</th>
+          </tr></thead><tbody id="flowRows"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOSTS ============ -->
+    <section class="view" id="v-hosts">
+      <div id="hostListWrap">
+        <div class="vh"><h1>Hosts</h1><p id="hostsCount">—</p>
+          <div class="r"><div class="seg" id="hostSort" role="group" aria-label="Sort hosts">
+            <button class="on" data-s="reputation">Reputation</button><button data-s="flows">Flows</button><button data-s="strikes">Strikes</button></div></div>
+        </div>
+        <div class="hostgrid" id="hostList"></div>
+      </div>
+      <div id="hostDetail" hidden></div>
+    </section>
+
+    <!-- ============ RULES ============ -->
+    <section class="view" id="v-rules">
+      <div class="vh"><h1>Firewall rules</h1><p id="rulesCount">—</p>
+        <div class="r">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="ruleSearch" placeholder="Search IP, rule or reason" aria-label="Search rules"></label>
+          <div class="seg" id="ruleFilters" role="group" aria-label="Filter by rule action"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tw" style="max-height:calc(100vh - 170px)">
+          <table class="t"><thead><tr><th>Rule</th><th>Source</th><th>Action</th><th>Reason</th><th class="num">Risk</th><th class="num">Hits</th><th class="num">Expires</th></tr></thead>
+          <tbody id="ruleRows"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ANALYTICS ============ -->
+    <section class="view" id="v-analytics">
+      <div class="vh"><h1>Analytics</h1><p>Live, computed over the flows processed so far</p></div>
+      <div class="g g-2">
+        <div class="card"><div class="ch"><h3>Block rate by attack class</h3><span class="sub">dropped / flows</span></div><div class="cb" id="byClass"></div></div>
+        <div class="card"><div class="ch"><h3>Detection quality</h3><span class="sub">firewall decision vs. true label</span></div>
+          <div class="cb">
+            <div class="cm" id="conf"></div>
+            <div class="mrow" id="confMetrics"></div>
+          </div>
+        </div>
+      </div>
+      <div class="g g-2 mt">
+        <div class="card"><div class="ch"><h3>Decision-risk distribution</h3><span class="sub">flows per 5-point bin</span></div>
+          <div class="chartwrap"><canvas id="hist" data-h="220" style="height:220px"></canvas><div class="tip" id="tipH"></div></div>
+          <div class="legend"><span class="c-ALLOW"><i></i>Allow zone (&lt; 60)</span><span class="c-RATE_LIMIT"><i></i>Rate-limit (60–79)</span><span class="c-BLOCK"><i></i>Block (≥ 79)</span></div>
+        </div>
+        <div class="card"><div class="ch"><h3>Decision latency</h3><span class="sub">per-flow engine time</span></div>
+          <div class="cb"><div class="mrow" id="latPanel" style="margin-top:0"></div></div>
+          <div class="ch" style="border-top:1px solid var(--border)"><h3>Decisions over time</h3></div>
+          <div class="chartwrap"><canvas id="tl2" data-h="150" style="height:150px"></canvas><div class="tip" id="tip2"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Flow details">
+  <div class="dh"><div><h2 id="dTitle">Flow</h2><div class="sub" id="dSub"></div></div>
+    <button class="btn icon" id="dClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const ALLOW_LIVE = {{ 'true' if allow_live else 'false' }};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => Number(n || 0).toLocaleString();
+const ACTS = ['ALLOW','MONITOR','RATE_LIMIT','BLOCK','DROP_BY_RULE'];
+const ACT = {ALLOW:'Allow',MONITOR:'Monitor',RATE_LIMIT:'Rate limit',BLOCK:'Block',DROP_BY_RULE:'Drop by rule',QUARANTINE:'Quarantine'};
+const AVAR = {ALLOW:'--allow',MONITOR:'--monitor',RATE_LIMIT:'--rate',BLOCK:'--block',DROP_BY_RULE:'--drop',QUARANTINE:'--quar'};
+const DIMS = [["geographic_anomaly","Geographic anomaly"],["device_trust","Device untrust"],["temporal_anomaly","Temporal anomaly"],
+  ["failed_connection_rate","Failed-connection rate"],["connection_frequency","Connection frequency"],["behavioral_score","Behavioural score"],
+  ["service_deviation","Service deviation"],["protocol_deviation","Protocol deviation"]];
+
+const S = { view:'overview', paused:false, lastSeq:0, pinned:null, latest:null, cache:new Map(), lat:[],
+  flowFilter:'', flowQ:'', hostSort:'reputation', ruleFilter:'', ruleQ:'', hostIp:null,
+  snap:null, timeline:[], prevTotal:0, seenQuar:new Set(), toastOn:false, online:true,
+  hist:{total:[],recall:[],fpr:[],rules:[],quar:[],lat:[]} };
+
+const api = async p => { const r = await fetch(p, {cache:'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); };
+const act = a => `<span class="act c-${esc(a)}"><i></i>${ACT[a] || esc(a)}</span>`;
+const risk = (v, a) => v == null ? '<span class="faint">—</span>' :
+  `<span class="rk c-${esc(a)}"><b>${Number(v).toFixed(0)}</b><s><i style="width:${Math.max(0, Math.min(100, v))}%"></i></s></span>`;
+const lbl = e => e.true_label || e.predicted || '—';
+const lvl = v => v > .66 ? 'var(--block)' : v > .33 ? 'var(--rate)' : 'var(--allow)';
+const repCol = r => r > 50 ? 'var(--block)' : r > 25 ? 'var(--rate)' : 'var(--allow)';
+const region = o => o ? `${esc(o.country || '—')} <span class="faint">· ${esc(o.region || '—')}</span>` : '—';
+const remember = e => { if (e && e.seq != null) S.cache.set(e.seq, e); };
+const uptime = s => { s = Math.round(s || 0); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? `${h}h ${m}m` : m ? `${m}m ${x}s` : `${x}s`; };
+
+/* ---------------- controls ---------------- */
+async function control(action, extra = {}) {
+  try { await fetch('/api/control', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, ...extra})}); } catch (_) {}
+}
+function setPlay() {
+  $('btnPlay').innerHTML = S.paused
+    ? '<svg class="i"><use href="#i-play"/></svg><span>Resume</span>'
+    : '<svg class="i"><use href="#i-pause"/></svg><span>Pause</span>';
+  renderMode();
+}
+$('btnPlay').onclick = async () => { S.paused = !S.paused; setPlay(); await control(S.paused ? 'pause' : 'resume'); };
+$('btnRestart').onclick = async () => { await control('restart'); resetClient(); };
+let spdT;
+$('speed').oninput = e => { $('spd').textContent = e.target.value; clearTimeout(spdT);
+  spdT = setTimeout(() => control('speed', {fps: +e.target.value}), 120); };
+function setThemeIcon() { $('btnTheme').innerHTML = `<svg class="i"><use href="#i-${document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon'}"/></svg>`; }
+$('btnTheme').onclick = () => { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('fw-theme', h.dataset.theme); } catch (_) {} setThemeIcon(); redraw(); };
+setThemeIcon();
+let liveMode = false;
+if (ALLOW_LIVE) {
+  $('btnLive').onclick = async () => { await control('mode', {mode:'live'}); liveMode = true;
+    $('btnLive').classList.add('on'); $('btnReplay').classList.remove('on'); renderMode(); };
+  $('btnReplay').onclick = async () => { await control('mode', {mode:'replay'}); liveMode = false;
+    $('btnReplay').classList.add('on'); $('btnLive').classList.remove('on'); renderMode(); };
+}
+function renderMode() {
+  const m = $('modeTag');
+  m.className = 'mode ' + (!S.online ? 'off' : S.paused ? 'paused' : liveMode ? 'live run' : 'run');
+  $('modeTxt').textContent = !S.online ? 'Offline' : (liveMode ? 'Live capture' : 'Replay') + (S.paused ? ' · paused' : '');
+}
+function resetClient() {
+  S.lastSeq = 0; S.cache.clear(); S.lat = []; S.pinned = null; S.latest = null; S.seenQuar.clear(); S.prevTotal = 0;
+  for (const k in S.hist) S.hist[k] = [];
+  $('feed').innerHTML = '<div class="empty">Waiting for flows…</div>';
+  $('ctxPanel').innerHTML = '<div class="empty">Waiting for a flagged flow…</div>'; $('ctxActions').innerHTML = ''; $('ctxSub').textContent = 'latest flagged flow';
+}
+
+/* ---------------- navigation ---------------- */
+const VIEWS = ['overview','flows','hosts','rules','analytics'];
+document.querySelectorAll('.nav a').forEach(a => a.onclick = () => { if (a.dataset.view === 'hosts') S.hostIp = null; setView(a.dataset.view); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'hosts') S.hostIp = null; setView(g.dataset.go); } });
+function setView(v) {
+  S.view = v;
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  $('main').scrollTop = 0;
+  if (v === 'hosts') { $('hostListWrap').hidden = !!S.hostIp; $('hostDetail').hidden = !S.hostIp; if (!S.hostIp) pollHosts(); }
+  if (v === 'flows') pollFlows();
+  if (v === 'rules') renderRules();
+  if (v === 'analytics') pollAnalytics();
+  requestAnimationFrame(redraw);
+}
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(e.target.tagName);
+  if (e.key === 'Escape') { if (document.body.classList.contains('dopen')) closeDrawer(); else if (typing) e.target.blur(); else if (S.view === 'hosts' && S.hostIp) backHosts(); return; }
+  if (typing) return;
+  if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+  else if (e.key >= '1' && e.key <= '5') { const v = VIEWS[+e.key - 1]; if (v === 'hosts') S.hostIp = null; setView(v); }
+  else if (e.key === '/') { e.preventDefault(); setView('flows'); $('flowSearch').focus(); }
+});
+
+/* ---------------- animated numbers ---------------- */
+const tw = {};
+function tween(el, to, dec = 0) {
+  const from = tw[el.id] ?? 0; if (Math.abs(from - to) < 1e-6) { el.textContent = to.toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec}); return; }
+  const t0 = performance.now();
+  (function step(now) { const p = Math.min(1, (now - t0) / 450), k = 1 - Math.pow(1 - p, 3), v = from + (to - from) * k;
+    el.textContent = v.toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec}); tw[el.id] = v;
+    if (p < 1) requestAnimationFrame(step); else tw[el.id] = to; })(t0);
+}
+
+/* ---------------- canvas helpers ---------------- */
+function prep(cv) {
+  const w = cv.clientWidth; if (!w) return null;
+  const h = +cv.dataset.h || 120, d = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+  x.font = `11px ${css('--sans')}`; return [x, w, h];
+}
+const niceMax = v => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+function spark(cv, data, color) {
+  const r = prep(cv); if (!r) return; const [x, W, H] = r; if (data.length < 2) return;
+  let lo = Math.min(...data), hi = Math.max(...data); if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const px = i => i / (data.length - 1) * W, py = v => H - 3 - (v - lo) / (hi - lo) * (H - 6);
+  x.beginPath(); data.forEach((v, i) => i ? x.lineTo(px(i), py(v)) : x.moveTo(px(i), py(v)));
+  x.strokeStyle = color; x.lineWidth = 1.5; x.lineJoin = 'round'; x.stroke();
+  x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.globalAlpha = .12; x.fillStyle = color; x.fill(); x.globalAlpha = 1;
+}
+function drawTimeline(cv) {
+  const r = prep(cv); if (!r) return; const [x, W, H] = r;
+  const data = S.timeline.slice(-120); cv._data = data; if (!data.length) return;
+  const L = 34, B = 6, T = 6, pw = W - L, ph = H - B - T;
+  const tot = data.map(d => ACTS.reduce((a, k) => a + (d[k] || 0), 0)), max = niceMax(Math.max(1, ...tot));
+  const grid = css('--grid'), dim = css('--text-3');
+  x.textAlign = 'right'; x.textBaseline = 'middle';
+  [0, .5, 1].forEach(f => { const y = T + ph - f * ph; x.fillStyle = grid; x.fillRect(L, Math.round(y), pw, 1); x.fillStyle = dim; x.fillText(fmt(Math.round(max * f)), L - 8, y); });
+  const bw = pw / Math.max(data.length, 30), gap = bw > 4 ? 1 : 0, cols = ACTS.map(k => css(AVAR[k]));
+  cv._geo = {L, bw, n: data.length};
+  data.forEach((d, i) => { let y = T + ph;
+    ACTS.forEach((k, j) => { const h = (d[k] || 0) / max * ph; if (h <= 0) return; x.fillStyle = cols[j]; x.fillRect(L + i * bw + gap, y - h, Math.max(1, bw - gap * 2), h); y -= h; }); });
+}
+function bindTip(cv, tip, render) {
+  cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(), html = render(e.clientX - r.left, e.clientY - r.top, r);
+    if (!html) { tip.style.opacity = 0; return; } tip.innerHTML = html; tip.style.opacity = 1;
+    const tw = tip.offsetWidth, left = e.clientX - r.left + 14 + 14; tip.style.left = Math.min(left, r.width + 14 - tw) + 'px'; tip.style.top = '14px'; });
+  cv.addEventListener('mouseleave', () => tip.style.opacity = 0);
+}
+const tlTip = cv => (mx) => { const g = cv._geo, d = cv._data; if (!g || !d) return '';
+  const i = Math.floor((mx - g.L) / g.bw); const p = d[i]; if (!p) return '';
+  const tot = ACTS.reduce((a, k) => a + (p[k] || 0), 0);
+  return `<div><b>Interval ${esc(p.t ?? i)}</b><b>${fmt(tot)}</b></div>` + ACTS.filter(k => p[k]).map(k => `<div class="c-${k}"><span><i></i>${ACT[k]}</span><b>${fmt(p[k])}</b></div>`).join(''); };
+bindTip($('tl1'), $('tip1'), tlTip($('tl1')));
+bindTip($('tl2'), $('tip2'), tlTip($('tl2')));
+
+let histData = [];
+function drawHist(cv, h) {
+  const r = prep(cv); if (!r) return; const [x, W, H] = r; histData = h || []; if (!histData.length) return;
+  const L = 40, B = 22, T = 16, pw = W - L - 14, ph = H - B - T, n = histData.length, bw = pw / n, max = niceMax(Math.max(1, ...histData));
+  const grid = css('--grid'), dim = css('--text-3'), txt = css('--text');
+  x.textAlign = 'right'; x.textBaseline = 'middle';
+  [0, .5, 1].forEach(f => { const y = T + ph - f * ph; x.fillStyle = grid; x.fillRect(L, Math.round(y), pw, 1); x.fillStyle = dim; x.fillText(fmt(Math.round(max * f)), L - 8, y); });
+  const ca = css('--allow'), cr = css('--rate'), cb = css('--block');
+  histData.forEach((v, i) => { const bh = v / max * ph, s = i * (100 / n); x.fillStyle = s < 60 ? ca : s < 79 ? cr : cb;
+    x.fillRect(L + i * bw + 1.5, T + ph - bh, Math.max(1, bw - 3), bh); });
+  x.fillStyle = dim; x.textAlign = 'center'; x.textBaseline = 'top';
+  [0, 25, 50, 75, 100].forEach(p => x.fillText(p, L + p / 100 * pw, T + ph + 7));
+  [[60, 'monitor'], [79, 'block']].forEach(([p, t]) => { const bx = Math.round(L + p / 100 * pw) + .5;
+    x.strokeStyle = txt; x.globalAlpha = .4; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(bx, T - 4); x.lineTo(bx, T + ph); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    x.fillStyle = dim; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(t + ' ' + p, bx + 4, T + 6); });
+  cv._geo = {L, bw, n};
+}
+bindTip($('hist'), $('tipH'), mx => { const g = $('hist')._geo; if (!g) return ''; const i = Math.floor((mx - g.L) / g.bw);
+  if (i < 0 || i >= histData.length) return ''; const lo = i * (100 / g.n);
+  return `<div><span>Risk ${lo}–${lo + 100 / g.n}</span><b>${fmt(histData[i])}</b></div>`; });
+
+function drawRep(cv, data) {
+  const r = prep(cv); if (!r) return; const [x, W, H] = r; if (!data || !data.length) return;
+  const L = 30, T = 8, B = 8, pw = W - L, ph = H - T - B, grid = css('--grid'), dim = css('--text-3'), acc = css('--accent');
+  x.textAlign = 'right'; x.textBaseline = 'middle';
+  [0, 50, 100].forEach(v => { const y = T + ph - v / 100 * ph; x.fillStyle = grid; x.fillRect(L, Math.round(y), pw, 1); x.fillStyle = dim; x.fillText(v, L - 8, y); });
+  const px = i => L + (data.length === 1 ? pw / 2 : i / (data.length - 1) * pw), py = v => T + ph - v / 100 * ph;
+  x.beginPath(); data.forEach((v, i) => i ? x.lineTo(px(i), py(v)) : x.moveTo(px(i), py(v)));
+  x.strokeStyle = acc; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
+  x.lineTo(px(data.length - 1), T + ph); x.lineTo(px(0), T + ph); x.closePath(); x.globalAlpha = .12; x.fillStyle = acc; x.fill(); x.globalAlpha = 1;
+  const lx = px(data.length - 1), ly = py(data[data.length - 1]); x.beginPath(); x.arc(lx, ly, 3.5, 0, 7); x.fillStyle = acc; x.fill();
+}
+let lastRep = null;
+function redraw() {
+  if (S.view === 'overview') {
+    drawTimeline($('tl1'));
+    const h = S.hist, c = k => css(k);
+    spark($('sp_total'), h.total, c('--accent')); spark($('sp_recall'), h.recall, c('--allow')); spark($('sp_fpr'), h.fpr, c('--block'));
+    spark($('sp_rules'), h.rules, c('--accent')); spark($('sp_quar'), h.quar, c('--quar')); spark($('sp_lat'), h.lat, c('--monitor'));
+  }
+  if (S.view === 'analytics') { drawTimeline($('tl2')); drawHist($('hist'), histData); }
+  if (S.view === 'hosts' && S.hostIp && $('repChart')) drawRep($('repChart'), lastRep);
+}
+let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(redraw, 120); });
+
+/* ---------------- context rendering ---------------- */
+function pathHTML(e) {
+  const c = e.context || {}, ml = e.model_risk, dr = e.risk, th = e.threshold, cs = c.context_score != null ? c.context_score * 100 : null;
+  const clamp = v => Math.max(0, Math.min(100, v));
+  return `<div class="path">
+      <div class="zones"><i class="c-ALLOW" style="width:60%"></i><i class="c-RATE_LIMIT" style="width:19%"></i><i class="c-BLOCK" style="width:21%"></i></div>
+      ${th > 0 ? `<span class="thl" style="left:${clamp(th)}%" title="threshold ${th}"></span>` : ''}
+      ${ml != null ? `<span class="mk ml" style="left:${clamp(ml)}%" title="ML risk ${ml}"></span>` : ''}
+      <span class="mk dr c-${esc(e.action)}" style="left:${clamp(dr)}%" title="decision risk ${dr}"></span>
+    </div>
+    <div class="scale"><span style="left:0">0</span><span style="left:30%">allow</span><span style="left:60%">60</span><span style="left:79%">79</span><span style="left:100%">100</span></div>
+    <div class="pathleg">
+      <div><span class="sw"><i style="border:2px solid var(--text-2)"></i>ML risk</span><b>${ml != null ? Number(ml).toFixed(1) : '—'}</b></div>
+      <div><span>Context score</span><b>${cs != null ? cs.toFixed(0) : '—'}</b></div>
+      <div class="c-${esc(e.action)}"><span class="sw"><i style="background:var(--c)"></i>Decision risk</span><b>${Number(dr).toFixed(1)}</b></div>
+      <div><span>${th > 0 ? 'Threshold' : 'Threshold'}</span><b>${th > 0 ? Number(th).toFixed(0) : 'rule'}</b></div>
+    </div>`;
+}
+function dimsHTML(c) {
+  return '<div class="dims">' + DIMS.filter(([k]) => k in c).map(([k, l]) => { const v = c[k] || 0;
+    return `<div class="dm"><span>${l}</span><div class="meter"><i style="width:${(v * 100).toFixed(0)}%;background:${lvl(v)}"></i></div><span class="num">${(v * 100).toFixed(0)}</span></div>`; }).join('') + '</div>';
+}
+function ctxHTML(e) {
+  const c = e.context;
+  if (!c) return '<div class="empty">No context recorded for this flow.</div>';
+  return `<div class="ctxh"><span class="ip">${esc(e.ip)}</span>
+      <span class="badge">${esc(c.country)} · ${esc(c.region)}</span>
+      <span class="badge ${c.fingerprint_changed ? 'w' : ''}">${c.fingerprint_changed ? '⚠ ' : ''}${esc(c.device_os || 'unknown device')}</span>
+      ${act(e.action)}</div>
+    <div class="faint" style="margin-top:6px;font-size:12px">#${e.seq} · ${esc(lbl(e))}${e.category ? ' · ' + esc(e.category) : ''} · ${esc(e.reason || '')}</div>
+    ${pathHTML(e)}${dimsHTML(c)}`;
+}
+function renderOverviewCtx() {
+  const e = S.pinned != null ? S.cache.get(S.pinned) : S.latest;
+  if (!e) return;
+  $('ctxPanel').innerHTML = ctxHTML(e);
+  $('ctxSub').textContent = S.pinned != null ? `pinned flow #${S.pinned}` : 'latest flagged flow';
+  $('ctxActions').innerHTML = (S.pinned != null ? '<button class="btn sm" id="unpin">Unpin</button>' : '') + `<button class="btn sm" id="ctxOpen">Details</button>`;
+  if ($('unpin')) $('unpin').onclick = () => { S.pinned = null; document.querySelectorAll('.fr.pin').forEach(r => r.classList.remove('pin')); renderOverviewCtx(); };
+  $('ctxOpen').onclick = () => openFlow(e);
+}
+
+/* ---------------- drawer ---------------- */
+function openFlow(e) {
+  if (!e) return; remember(e);
+  const c = e.context || {}, tl = e.true_label, pr = e.predicted;
+  const match = tl && pr ? (String(tl).toLowerCase() === String(pr).toLowerCase()) : null;
+  $('dTitle').innerHTML = `Flow <span class="mono">#${e.seq}</span>`;
+  $('dSub').textContent = `t = ${e.t ?? '—'} s · ${e.latency_us ?? '—'} µs decision latency`;
+  $('dBody').innerHTML = `
+    <div class="ctxh"><span class="ip">${esc(e.ip)}</span>${act(e.action)}</div>
+    <div class="dsec" style="margin-top:18px">Decision</div>
+    ${pathHTML(e)}
+    <div class="reason"><b>Reason:</b> ${esc(e.reason || '—')}${e.rule_id ? ` · rule <span class="mono">${esc(e.rule_id)}</span>` : ''}${e.dropped ? ' · <b>dropped</b>' : ''}</div>
+    <div class="dsec">Classification</div>
+    <dl class="kv">
+      <dt>True label</dt><dd>${esc(tl || '—')}</dd>
+      <dt>Model prediction</dt><dd>${esc(pr || '—')} ${match === null ? '' : match ? '<span class="badge ok">match</span>' : '<span class="badge b">mismatch</span>'}</dd>
+      <dt>Category</dt><dd>${esc(e.category || '—')}</dd>
+    </dl>
+    <div class="dsec">Context</div>
+    ${e.context ? `<dl class="kv">
+      <dt>Origin</dt><dd>${esc(c.country)} · ${esc(c.region)}</dd>
+      <dt>Device</dt><dd>${esc(c.device_os || 'unknown')}${c.fingerprint_changed ? ' <span class="badge w">fingerprint changed</span>' : ''}</dd>
+      <dt>Context score</dt><dd>${c.context_score != null ? (c.context_score * 100).toFixed(1) : '—'}</dd>
+    </dl>${dimsHTML(c)}` : '<div class="faint">No context recorded for this flow.</div>'}
+    <div style="margin-top:22px"><button class="btn" id="dHost"><svg class="i"><use href="#i-hosts"/></svg>Open host ${esc(e.ip)}</button></div>`;
+  $('dHost').onclick = () => { closeDrawer(); openHost(e.ip); };
+  document.body.classList.add('dopen'); $('dClose').focus();
+}
+function closeDrawer() { document.body.classList.remove('dopen'); }
+$('dClose').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
+
+/* ---------------- live feed ---------------- */
+function feedRow(e) {
+  return `<div class="fr new" data-seq="${e.seq}"><span class="sq">${e.seq}</span><span class="mono">${esc(e.ip)}</span>` +
+    `<span class="lb">${esc(lbl(e))}${e.category && e.category !== lbl(e) ? ` <em>· ${esc(e.category)}</em>` : ''}</span>` +
+    `${risk(e.risk, e.action)}<span>${act(e.action)}</span></div>`;
+}
+async function pollEvents() {
+  let evs; try { evs = await api('/api/events?after=' + S.lastSeq); } catch (_) { return; }
+  if (!evs.length) return;
+  let html = '', flagged = null;
+  for (const e of evs) {
+    if (e.seq <= S.lastSeq) continue;
+    S.lastSeq = e.seq; remember(e);
+    if (e.latency_us != null) S.lat.push(e.latency_us);
+    if (e.action !== 'ALLOW' || Math.random() < .5) html = feedRow(e) + html;
+    if (e.context && e.action !== 'ALLOW') flagged = e;
+    if (e.context && e.context.fingerprint_changed) toast('--rate', 'i-alert', 'Device fingerprint changed', `${e.ip} now presents ${e.context.device_os || 'a new stack'}`, () => openFlow(e));
+  }
+  const feed = $('feed');
+  if (html) { if (feed.querySelector('.empty')) feed.innerHTML = ''; feed.insertAdjacentHTML('afterbegin', html);
+    while (feed.childElementCount > 80) feed.lastElementChild.remove(); }
+  if (S.lat.length > 400) S.lat.splice(0, S.lat.length - 400);
+  if (S.cache.size > 900) { const it = S.cache.keys(); for (let i = S.cache.size - 900; i > 0; i--) S.cache.delete(it.next().value); }
+  if (flagged) { S.latest = flagged; if (S.pinned == null) renderOverviewCtx(); }
+}
+$('feed').addEventListener('click', ev => { const r = ev.target.closest('.fr'); if (!r) return; const e = S.cache.get(+r.dataset.seq); if (!e) return;
+  S.pinned = e.seq; document.querySelectorAll('.fr').forEach(x => x.classList.toggle('pin', x === r)); renderOverviewCtx(); openFlow(e); });
+
+/* ---------------- snapshot ---------------- */
+function push(arr, v) { arr.push(v); if (arr.length > 60) arr.shift(); }
+async function pollSnap() {
+  let s; try { s = await api('/api/snapshot'); if (!S.online) { S.online = true; renderMode(); } }
+  catch (_) { if (S.online) { S.online = false; renderMode(); } return; }
+  const c = s.counts || {}, m = s.metrics || {};
+  if (c.total < S.prevTotal - 5) resetClient();
+  S.prevTotal = c.total; S.snap = s; S.timeline = s.timeline || [];
+  const lat = S.lat.length ? S.lat.reduce((a, b) => a + b, 0) / S.lat.length : 0;
+  tween($('k_total'), c.total || 0); tween($('k_recall'), m.recall || 0, 1); tween($('k_fpr'), m.fpr || 0, 1);
+  tween($('k_rules'), s.active_rule_count || 0); tween($('k_quar'), s.quarantined || 0); tween($('k_lat'), lat, 1);
+  $('k_recall_f').textContent = `${fmt(m.tp)} of ${fmt((m.tp || 0) + (m.fn || 0))} attacks`;
+  $('k_recall_f').title = `precision ${m.precision ?? '—'}%`;
+  $('k_total_f').textContent = `${fmt(s.hosts_seen)} source hosts`;
+  $('k_fpr_f').textContent = `${fmt(m.fp)} of ${fmt((m.fp || 0) + (m.tn || 0))} benign flows`;
+  $('k_quar_f').textContent = `of ${fmt(s.hosts_seen)} hosts seen`;
+  push(S.hist.total, c.total || 0); push(S.hist.recall, m.recall || 0); push(S.hist.fpr, m.fpr || 0);
+  push(S.hist.rules, s.active_rule_count || 0); push(S.hist.quar, s.quarantined || 0); push(S.hist.lat, lat);
+  $('nFlows').textContent = fmt(c.total); $('nHosts').textContent = fmt(s.hosts_seen); $('nRules').textContent = fmt(s.active_rule_count);
+  if (s.geoip) $('geoTag').textContent = s.geoip; if (s.context_mode) $('ctxTag').textContent = s.context_mode;
+  $('upTag').textContent = uptime(s.uptime);
+  for (const h of s.top_hosts || []) if (h.quarantined && !S.seenQuar.has(h.ip)) { S.seenQuar.add(h.ip); if (S.toastOn) quarQ.push(h); }
+  renderMix(c); renderTopHosts(s.top_hosts || []);
+  if (S.view === 'overview') redraw();
+  if (S.view === 'rules') renderRules();
+}
+function renderMix(c) {
+  const tot = ACTS.reduce((a, k) => a + (c[k] || 0), 0) || 1;
+  $('mixSub').textContent = `${fmt(c.total)} decisions`;
+  $('mixBar').innerHTML = ACTS.map(k => `<i class="c-${k}" style="flex-grow:${c[k] || 0}" title="${ACT[k]} ${fmt(c[k])}"></i>`).join('');
+  $('mixList').innerHTML = ACTS.map(k => `<div class="c-${k}"><span><i></i>${ACT[k]}</span><b>${fmt(c[k])}</b>${((c[k] || 0) / tot * 100).toFixed(1)}%</div>`).join('');
+}
+function statusBadges(h) {
+  return (h.quarantined ? '<span class="badge q">Quarantined</span> ' : h.blocked ? '<span class="badge b">Blocked</span> ' : '') +
+    (h.trusted ? '<span class="badge ok">Trusted</span>' : (!h.quarantined && !h.blocked ? '<span class="badge">Watching</span>' : ''));
+}
+const quarQ = [];
+setInterval(() => {
+  if (!quarQ.length) return;
+  const hs = quarQ.splice(0);
+  if (hs.length === 1) { const h = hs[0]; toast('--quar', 'i-lock', 'Host quarantined', `${h.ip} · ${h.country || '—'} · reputation ${h.reputation}%`, () => openHost(h.ip)); }
+  else toast('--quar', 'i-lock', `${hs.length} hosts quarantined`, hs.slice(0, 3).map(h => h.ip).join(', ') + (hs.length > 3 ? ` +${hs.length - 3} more` : ''), () => { S.ruleFilter = 'QUARANTINE'; setView('rules'); });
+}, 3000);
+function renderTopHosts(hs) {
+  $('topHosts').innerHTML = hs.length ? hs.slice(0, 12).map(h => `<tr data-ip="${esc(h.ip)}">
+    <td><span class="mono">${esc(h.ip)}</span><div class="faint" style="font-size:11px;line-height:1.2">${esc(h.country || '—')} · ${esc(h.region || '—')}</div></td>
+    <td class="num"><span class="repcell"><s><i style="width:${h.reputation}%;background:${repCol(h.reputation)}"></i></s><b>${Number(h.reputation).toFixed(0)}%</b></span></td>
+    <td class="num">${fmt(h.flows)}</td><td class="num">${fmt(h.strikes)}</td><td class="num">${h.failed_rate}%</td><td>${statusBadges(h)}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">No hosts yet</td></tr>';
+}
+$('topHosts').addEventListener('click', e => { const tr = e.target.closest('tr[data-ip]'); if (tr) openHost(tr.dataset.ip); });
+
+async function pollStatus() {
+  try { const s = await api('/api/status');
+    if (typeof s.paused === 'boolean' && s.paused !== S.paused) { S.paused = s.paused; setPlay(); }
+    liveMode = s.active_mode === 'live'; renderMode();
+    const pct = s.percent || 0; $('progBar').style.width = pct + '%';
+    $('progTxt').textContent = s.total ? `${fmt(s.position)} / ${fmt(s.total)} · ${pct}%` : `${pct}%`;
+    if (s.fps && document.activeElement !== $('speed')) { $('speed').value = s.fps; $('spd').textContent = Math.round(s.fps); }
+  } catch (_) {}
+}
+
+/* ---------------- flows view ---------------- */
+let flowT; $('flowSearch').oninput = e => { S.flowQ = e.target.value; clearTimeout(flowT); flowT = setTimeout(pollFlows, 150); };
+$('flowFilters').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.flowFilter = b.dataset.f;
+  [...$('flowFilters').children].forEach(x => x.classList.toggle('on', x === b)); pollFlows(); };
+async function pollFlows() {
+  if (S.view !== 'flows') return;
+  let f; try { f = await api(`/api/flows?limit=250&action=${encodeURIComponent(S.flowFilter)}&q=${encodeURIComponent(S.flowQ)}`); } catch (_) { return; }
+  f.forEach(remember);
+  $('flowCount').textContent = `${fmt(f.length)} most recent matching flows`;
+  $('flowRows').innerHTML = f.length ? f.map(e => { const c = e.context || {}, tl = e.true_label, pr = e.predicted;
+    const mm = tl && pr && String(tl).toLowerCase() !== String(pr).toLowerCase();
+    return `<tr data-seq="${e.seq}"><td class="faint mono">${e.seq}</td><td class="num faint">${e.t ?? '—'}</td><td class="mono">${esc(e.ip)}</td>
+      <td>${e.context ? region(c) : '—'}</td><td class="ell">${esc(tl || '—')}</td><td class="ell ${mm ? 'miss' : ''}">${esc(pr || '—')}</td>
+      <td class="num dim">${e.model_risk != null ? Number(e.model_risk).toFixed(1) : '—'}</td><td class="num">${risk(e.risk, e.action)}</td>
+      <td class="num faint">${e.threshold > 0 ? Number(e.threshold).toFixed(0) : '—'}</td><td>${act(e.action)}</td>
+      <td class="mono faint">${esc(e.rule_id || '—')}</td><td class="wrap" title="${esc(e.reason || '')}">${esc(e.reason || '')}</td></tr>`; }).join('')
+    : '<tr><td colspan="12" class="empty">No flows match this filter</td></tr>';
+}
+$('flowRows').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-seq]'); if (tr) openFlow(S.cache.get(+tr.dataset.seq)); });
+
+/* ---------------- hosts view ---------------- */
+$('hostSort').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hostSort = b.dataset.s;
+  [...$('hostSort').children].forEach(x => x.classList.toggle('on', x === b)); pollHosts(); };
+async function pollHosts() {
+  if (S.view !== 'hosts' || S.hostIp) return;
+  let d; try { d = await api('/api/hosts?limit=60&sort=' + S.hostSort); } catch (_) { return; }
+  $('hostsCount').textContent = `${fmt(d.total)} hosts seen · showing top ${d.hosts.length}`;
+  $('hostList').innerHTML = d.hosts.length ? d.hosts.map(h => `<div class="card hc" data-ip="${esc(h.ip)}" tabindex="0">
+      <div class="top1"><span class="ip">${esc(h.ip)}</span>${h.quarantined ? '<span class="badge q">Quarantined</span>' : h.blocked ? '<span class="badge b">Blocked</span>' : ''}</div>
+      <div class="meta">${esc(h.country || '—')} · ${esc(h.region || '—')} · ${esc(h.device_os || '—')}</div>
+      <div class="rep"><div class="meter"><i style="width:${h.reputation}%;background:${repCol(h.reputation)}"></i></div><b>${Number(h.reputation).toFixed(0)}%</b></div>
+      <div class="st"><span><b>${fmt(h.flows)}</b> flows</span><span><b>${fmt(h.strikes)}</b> strikes</span><span><b>${h.failed_rate}%</b> failed</span></div>
+    </div>`).join('') : '<div class="empty">No hosts yet</div>';
+}
+$('hostList').addEventListener('click', e => { const c = e.target.closest('.hc'); if (c) openHost(c.dataset.ip); });
+$('hostList').addEventListener('keydown', e => { const c = e.target.closest('.hc'); if (c && e.key === 'Enter') openHost(c.dataset.ip); });
+
+async function openHost(ip) {
+  S.hostIp = ip; setView('hosts');
+  const d = $('hostDetail'); d.innerHTML = '<div class="empty">Loading host…</div>';
+  let h; try { h = await api('/api/host/' + encodeURIComponent(ip)); } catch (_) { d.innerHTML = '<div class="empty">Could not load host.</div>'; return; }
+  if (h.error) { d.innerHTML = `<span class="back" onclick="backHosts()"><svg class="i"><use href="#i-left"/></svg>All hosts</span><div class="empty">Host ${esc(ip)} is not known yet.</div>`; return; }
+  (h.flows || []).forEach(remember); lastRep = h.rep_hist || [];
+  const ar = h.active_rule, allRules = h.rule_history || [];
+  const rules = ar ? allRules.filter(r => r.rule_id !== ar.rule_id) : allRules;
+  d.innerHTML = `
+    <span class="back" onclick="backHosts()"><svg class="i"><use href="#i-left"/></svg>All hosts</span>
+    <div class="card"><div class="cb">
+      <div class="hosthead"><span class="ip">${esc(h.ip)}</span>${statusBadges(h)}<span class="badge">${esc(h.country || '—')} · ${esc(h.region || '—')}</span>
+        <button class="btn sm" style="margin-left:auto" id="hRefresh"><svg class="i"><use href="#i-refresh"/></svg>Refresh</button></div>
+      <div class="stats">
+        <div>Reputation<b style="color:${repCol(h.reputation)}">${Number(h.reputation).toFixed(1)}%</b></div>
+        <div>Flows seen<b>${fmt(h.flows_seen)}</b></div>
+        <div>Dropped<b>${fmt(h.flows_dropped)} / ${fmt(h.flows_shown)}</b></div>
+        <div>Strikes<b>${fmt(h.strikes)}</b></div>
+        <div>Failed conn.<b>${h.failed_rate}%</b></div>
+        <div>Ports touched<b>${fmt(h.ports)}</b></div>
+        <div>Fingerprints<b>${fmt(h.fingerprints)}</b></div>
+        <div>Device<b>${esc(h.device_os || '—')}</b></div>
+      </div>
+    </div></div>
+    <div class="g g-host mt">
+      <div class="g" style="align-content:start">
+        <div class="card"><div class="ch"><h3>Reputation history</h3><span class="sub">0 = trusted · 100 = hostile</span></div>
+          <div class="chartwrap"><canvas id="repChart" data-h="170" style="height:170px"></canvas></div></div>
+        <div class="card"><div class="ch"><h3>Firewall rules</h3><span class="sub">${allRules.length} issued</span></div>
+          <div class="cb" style="padding-top:4px;padding-bottom:4px">
+            ${ar ? `<div class="rule active"><span>${act(ar.action)}</span><span class="rid">${esc(ar.rule_id)}</span><span class="badge q">active</span><span class="rs">${esc(ar.reason)}</span></div>` : ''}
+            ${rules.length ? rules.slice().reverse().map(r => `<div class="rule"><span>${act(r.action)}</span><span class="rid">${esc(r.rule_id)}</span>
+              <span class="faint" style="font-size:12px">${fmt(r.hits)} hits · risk ${r.risk}</span><span class="rs">${esc(r.reason)}</span></div>`).join('')
+              : (ar ? '' : '<div class="empty">No rules issued for this host</div>')}
+          </div></div>
+      </div>
+      <div class="card"><div class="ch"><h3>Flows from this host</h3><span class="sub">${fmt(h.flows_dropped)} of ${fmt(h.flows_shown)} dropped</span></div>
+        <div class="tw" style="max-height:560px"><table class="t"><thead><tr><th>#</th><th>Label</th><th>Predicted</th><th class="num">ML</th><th class="num">Risk</th><th>Action</th><th>Reason</th></tr></thead>
+        <tbody id="hostFlows">${(h.flows || []).map(e => `<tr data-seq="${e.seq}"><td class="faint mono">${e.seq}</td><td class="ell">${esc(e.true_label || '—')}</td>
+          <td class="ell">${esc(e.predicted || '—')}</td><td class="num dim">${e.model_risk != null ? Number(e.model_risk).toFixed(0) : '—'}</td>
+          <td class="num">${risk(e.risk, e.action)}</td><td>${act(e.action)}</td><td class="wrap" title="${esc(e.reason || '')}">${esc(e.reason || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No flows</td></tr>'}</tbody></table></div>
+      </div>
+    </div>`;
+  $('hRefresh').onclick = () => openHost(ip);
+  $('hostFlows').onclick = ev => { const tr = ev.target.closest('tr[data-seq]'); if (tr) openFlow(S.cache.get(+tr.dataset.seq)); };
+  requestAnimationFrame(() => drawRep($('repChart'), lastRep));
+}
+window.backHosts = () => { S.hostIp = null; setView('hosts'); };
+
+/* ---------------- rules view ---------------- */
+let ruleT; $('ruleSearch').oninput = e => { S.ruleQ = e.target.value.toLowerCase(); clearTimeout(ruleT); ruleT = setTimeout(renderRules, 120); };
+$('ruleFilters').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.ruleFilter = b.dataset.f; renderRules(); };
+function renderRules() {
+  const all = (S.snap && S.snap.active_rules) || [];
+  const kinds = [...new Set(all.map(r => r.action))].sort();
+  $('ruleFilters').innerHTML = [['', 'All']].concat(kinds.map(k => [k, ACT[k] || k])).map(([k, l]) =>
+    `<button data-f="${esc(k)}" class="${S.ruleFilter === k ? 'on' : ''}">${esc(l)} <span class="faint">${k ? all.filter(r => r.action === k).length : all.length}</span></button>`).join('');
+  const q = S.ruleQ, rows = all.filter(r => (!S.ruleFilter || r.action === S.ruleFilter) &&
+    (!q || [r.ip, r.rule_id, r.reason].some(v => String(v || '').toLowerCase().includes(q))));
+  $('rulesCount').textContent = `${fmt(all.length)} active rules in the nftables set · showing ${fmt(rows.length)}`;
+  $('ruleRows').innerHTML = rows.length ? rows.slice().reverse().map(r => `<tr data-ip="${esc(r.ip)}">
+      <td class="mono dim">${esc(r.rule_id)}</td><td class="mono">${esc(r.ip)}</td><td>${act(r.action)}</td><td class="wrap" title="${esc(r.reason)}">${esc(r.reason)}</td>
+      <td class="num">${risk(r.risk, r.action)}</td><td class="num">${fmt(r.hits)}</td>
+      <td class="num faint">${r.remaining == null ? 'never' : uptime(r.remaining)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No active rules match</td></tr>';
+}
+$('ruleRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-ip]'); if (tr) openHost(tr.dataset.ip); });
+
+/* ---------------- analytics view ---------------- */
+async function pollAnalytics() {
+  if (S.view !== 'analytics') return;
+  let a; try { a = await api('/api/analytics'); } catch (_) { return; }
+  const cls = a.by_class || [];
+  $('byClass').innerHTML = cls.length ? cls.map(r => { const benign = /^benign$/i.test(r.label);
+    const c = benign ? (r.rate <= 5 ? 'var(--allow)' : r.rate <= 20 ? 'var(--rate)' : 'var(--block)')
+                     : (r.rate >= 90 ? 'var(--allow)' : r.rate >= 50 ? 'var(--rate)' : 'var(--block)');
+    return `<div class="cls"><span>${esc(r.label)}${benign ? ' <span class="faint">· false positives</span>' : ''}</span><div class="meter"><i style="width:${r.rate}%;background:${c}"></i></div>
+      <span class="num"><b style="color:var(--text)">${r.rate}%</b> · ${fmt(r.dropped)}/${fmt(r.flows)}</span></div>`; }).join('')
+    : '<div class="empty">No attack traffic yet</div>';
+  const c = a.confusion || {};
+  $('conf').innerHTML = `<span></span><span class="ax">Dropped / blocked</span><span class="ax">Allowed</span>
+    <span class="ax v">Attack</span>
+    <div class="cell c-ALLOW"><b>${fmt(c.tp)}</b><span>True positives</span></div>
+    <div class="cell c-BLOCK"><b>${fmt(c.fn)}</b><span>Missed attacks</span></div>
+    <span class="ax v">Benign</span>
+    <div class="cell c-BLOCK"><b>${fmt(c.fp)}</b><span>False alarms</span></div>
+    <div class="cell c-ALLOW"><b>${fmt(c.tn)}</b><span>True negatives</span></div>`;
+  $('confMetrics').innerHTML = [['recall','Recall'],['precision','Precision'],['fpr','False-positive rate'],['accuracy','Accuracy']]
+    .map(([k, l]) => `<div>${l}<b>${c[k] ?? '—'}%</b></div>`).join('');
+  const L = a.latency || {};
+  $('latPanel').innerHTML = `<div>Mean<b>${L.mean ?? '—'} µs</b></div><div>p50<b>${L.p50 ?? '—'} µs</b></div><div>p99<b>${L.p99 ?? '—'} µs</b></div><div>Samples<b>${fmt(L.n)}</b></div>`;
+  S.timeline = a.timeline || S.timeline; histData = a.risk_hist || [];
+  redraw();
+}
+
+/* ---------------- toasts ---------------- */
+function toast(colorVar, icon, title, body, onClick) {
+  if (!S.toastOn) return;
+  const el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', `var(${colorVar})`);
+  el.innerHTML = `<div class="ti"><svg class="i" style="color:var(--c);width:14px;height:14px"><use href="#${icon}"/></svg>${esc(title)}</div><div class="td">${esc(body)}</div>`;
+  if (onClick) el.onclick = () => { onClick(); el.remove(); };
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 4500);
+  while ($('toasts').childElementCount > 3) $('toasts').firstElementChild.remove();
+}
+setTimeout(() => S.toastOn = true, 2000);
+
+/* ---------------- boot ---------------- */
+pollStatus(); pollSnap(); pollEvents();
+setInterval(pollEvents, 350); setInterval(pollSnap, 900); setInterval(pollStatus, 1300);
+setInterval(() => { if (S.view === 'flows') pollFlows(); if (S.view === 'hosts') pollHosts(); if (S.view === 'analytics') pollAnalytics(); }, 1400);
+</script>
+</body>
+</html>

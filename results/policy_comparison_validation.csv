@@ -1,0 +1,5 @@
+policy,policy_type,monitor_threshold,rate_limit_threshold,block_threshold,total_flows,attack_blocking_percent,attack_containment_percent,benign_false_block_percent,benign_disruption_percent,allow_count,monitor_count,rate_limit_count,block_count,selection_status
+Conservative Blocking,named,25,50,90,20716,87.153,99.203,1.042,47.25,1091,321,3316,15988,
+Balanced,named,30,60,80,20716,88.928,95.103,3.792,23.5,1112,1621,1604,16379,
+Current Policy,named,25,50,75,20716,90.598,99.203,7.042,47.25,1091,321,2541,16763,
+"monitor=25,rate=60,block=79",grid_search,25,60,79,20716,89.556,95.103,4.667,23.5,1091,1642,1468,16515,meets_both_targets

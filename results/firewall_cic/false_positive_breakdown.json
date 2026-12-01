@@ -1,0 +1,16 @@
+[
+  {
+    "split": "validation",
+    "total_false_drops": 111,
+    "benign_from_shared_attacker_ip": 63,
+    "direct_model_false_alarm": 43,
+    "collateral_during_host_ban": 5
+  },
+  {
+    "split": "test",
+    "total_false_drops": 195,
+    "benign_from_shared_attacker_ip": 109,
+    "direct_model_false_alarm": 72,
+    "collateral_during_host_ban": 14
+  }
+]

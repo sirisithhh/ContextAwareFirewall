@@ -1,0 +1,56 @@
+{
+    "seed": 42,
+    "train_records": 117386,
+    "validation_records": 20716,
+    "test_records": 34526,
+    "baseline_features": 77,
+    "context_features": 91,
+    "classes": [
+        "Benign",
+        "Bot",
+        "Brute Force -Web",
+        "Brute Force -XSS",
+        "DDOS attack-HOIC",
+        "DDOS attack-LOIC-UDP",
+        "DDoS attacks-LOIC-HTTP",
+        "DoS attacks-GoldenEye",
+        "DoS attacks-Hulk",
+        "DoS attacks-SlowHTTPTest",
+        "DoS attacks-Slowloris",
+        "FTP-BruteForce",
+        "Infilteration",
+        "SQL Injection",
+        "SSH-Bruteforce"
+    ],
+    "baseline": {
+        "model": "Baseline DNN",
+        "test_records": 34526,
+        "feature_count": 77,
+        "accuracy": 0.9330070092104501,
+        "macro_precision": 0.7660783915803855,
+        "macro_recall": 0.8438681651621887,
+        "macro_f1": 0.7828959254558334
+    },
+    "context_enhanced": {
+        "model": "Context-Enhanced DNN",
+        "test_records": 34526,
+        "feature_count": 91,
+        "accuracy": 0.9329490818513584,
+        "macro_precision": 0.7425392218222081,
+        "macro_recall": 0.8564182842015526,
+        "macro_f1": 0.7712705159186213
+    },
+    "change_percentage_points": {
+        "accuracy": -0.01,
+        "macro_precision": -2.35,
+        "macro_recall": 1.26,
+        "macro_f1": -1.16
+    },
+    "notes": [
+        "Both models use the same row indices for training, validation, and testing.",
+        "Preprocessing is fitted on training data only.",
+        "The test set is used for final comparison, not threshold selection.",
+        "The random row split may allow correlated flows from similar traffic scenarios in both training and testing.",
+        "Engineered context features are derived from flow features; they are not external temporal or host context."
+    ]
+}

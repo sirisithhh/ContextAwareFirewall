@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context-Aware Adaptive Firewall</title>
+<style>
+  :root{
+    --bg:#06070c; --bg2:#0b0e17; --panel:rgba(22,27,43,.72); --panel-solid:#161b2b;
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --text:#f2f5ff; --dim:#8b96b8; --faint:#5b647f;
+    --accent:#5e9dff; --accent2:#7c7bff;
+    --allow:#34d399; --monitor:#f5d06b; --ratelimit:#f59e4b; --block:#f0616a;
+    --droprule:#b83a42; --quarantine:#b98bea;
+    --radius:18px; --radius-sm:12px; --shadow:0 10px 40px rgba(0,0,0,.45);
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  :root[data-theme="light"]{
+    --bg:#f3f5fb; --bg2:#e9edf6; --panel:rgba(255,255,255,.80); --panel-solid:#ffffff;
+    --line:rgba(10,20,50,.09); --line2:rgba(10,20,50,.16);
+    --text:#111527; --dim:#5a647e; --faint:#8a92a8;
+    --accent:#2f6fe4; --accent2:#6a5be0; --shadow:0 10px 36px rgba(30,45,90,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(1200px 600px at 80% -10%,rgba(94,157,255,.16),transparent 60%),
+      radial-gradient(1000px 500px at -10% 110%,rgba(124,123,255,.14),transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed;color:var(--text);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;letter-spacing:-.01em;transition:background .5s var(--ease),color .3s}
+  .glass{background:var(--panel);backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow)}
+  .mutetxt{color:var(--dim)}
+  a{color:var(--accent);text-decoration:none;cursor:pointer}
+
+  header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:18px;
+    padding:14px 26px;background:color-mix(in srgb,var(--bg) 72%,transparent);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(145deg,var(--accent),var(--accent2));box-shadow:0 6px 20px rgba(94,157,255,.4)}
+  .brand h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.02em}
+  .brand .sub{color:var(--dim);font-size:12px}
+  .spacer{flex:1}
+  .pills{display:flex;gap:8px}.controls{display:flex;gap:9px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:11.5px;
+    color:var(--dim);background:color-mix(in srgb,var(--panel-solid) 70%,transparent);border:1px solid var(--line);white-space:nowrap}
+  .chip .led{width:7px;height:7px;border-radius:50%;background:var(--allow);box-shadow:0 0 8px var(--allow);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  button{font:inherit;font-size:13px;color:var(--text);cursor:pointer;background:color-mix(in srgb,var(--panel-solid) 72%,transparent);
+    border:1px solid var(--line2);border-radius:11px;padding:8px 13px;transition:transform .15s var(--ease),border-color .2s,box-shadow .2s}
+  button:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 6px 18px rgba(94,157,255,.18)}
+  button:active{transform:scale(.98)}
+  button.primary{background:linear-gradient(145deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+  button.ghost{padding:8px 11px}
+  .seg{display:flex;border:1px solid var(--line2);border-radius:11px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:transparent}.seg button:hover{transform:none;box-shadow:none}
+  .seg button.on{background:linear-gradient(145deg,var(--accent),var(--accent2));color:#fff}
+  input[type=range]{-webkit-appearance:none;height:4px;width:96px;border-radius:3px;background:var(--line2)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer}
+  input.search{background:color-mix(in srgb,var(--panel-solid) 72%,transparent);border:1px solid var(--line2);
+    border-radius:11px;padding:9px 13px;color:var(--text);font:inherit;font-size:13px;width:280px;outline:none}
+  input.search:focus{border-color:var(--accent)}
+
+  .app{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 63px)}
+  .sidebar{padding:18px 14px;border-right:1px solid var(--line);position:sticky;top:63px;align-self:start}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:12px;color:var(--dim);
+    font-size:14px;font-weight:500;transition:.18s var(--ease)}
+  .nav a .ic{width:18px;text-align:center;opacity:.85}
+  .nav a:hover{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--text)}
+  .nav a.on{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 18%,transparent));
+    color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+  .sidebar .note{margin-top:20px;padding:12px;font-size:11px;color:var(--faint);line-height:1.5}
+
+  main{padding:24px 28px 44px;max-width:1500px}
+  .view{display:none;animation:fade .35s var(--ease)}.view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .vhead{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .vhead h2{font-size:22px;font-weight:600;margin:0;letter-spacing:-.02em}
+  .vhead .vsub{color:var(--dim);font-size:13px}
+
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:20px}
+  .tile{padding:16px 18px;position:relative;overflow:hidden;transition:transform .25s var(--ease)}
+  .tile:hover{transform:translateY(-3px)}
+  .tile .label{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+  .tile .val{font-size:31px;font-weight:650;margin-top:5px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .tile .foot{color:var(--faint);font-size:11px;margin-top:5px}
+  .tile .spark{position:absolute;right:-10px;top:-10px;width:66px;height:66px;border-radius:50%;opacity:.14;filter:blur(8px)}
+
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+  .card{overflow:hidden}
+  .card h3{font-size:12px;margin:0;padding:14px 18px;letter-spacing:.06em;color:var(--dim);
+    text-transform:uppercase;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+  .pad{padding:16px 18px}
+
+  .feed{height:380px;overflow:hidden}
+  .feedtall{height:560px;overflow:auto}
+  .row{display:grid;grid-template-columns:48px 130px 1fr 58px 100px;gap:10px;padding:9px 18px;
+    border-bottom:1px solid var(--line);align-items:center;cursor:pointer;animation:slide .4s var(--ease);transition:background .15s}
+  .row:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  .row.pinned{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+  @keyframes slide{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+  .sq{color:var(--faint);font-size:11px}
+  .ip{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  .lbl{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .risk{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .pill{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600;text-align:center}
+  .p-ALLOW{background:color-mix(in srgb,var(--allow) 18%,transparent);color:var(--allow)}
+  .p-MONITOR{background:color-mix(in srgb,var(--monitor) 18%,transparent);color:var(--monitor)}
+  .p-RATE_LIMIT{background:color-mix(in srgb,var(--ratelimit) 18%,transparent);color:var(--ratelimit)}
+  .p-BLOCK{background:color-mix(in srgb,var(--block) 20%,transparent);color:var(--block)}
+  .p-DROP_BY_RULE{background:color-mix(in srgb,var(--droprule) 26%,transparent);color:#f0929a}
+  .p-QUARANTINE{background:color-mix(in srgb,var(--quarantine) 20%,transparent);color:var(--quarantine)}
+  .ALLOW{color:var(--allow)}.MONITOR{color:var(--monitor)}.RATE_LIMIT{color:var(--ratelimit)}
+  .BLOCK{color:var(--block)}.DROP_BY_RULE{color:#f0929a}.QUARANTINE{color:var(--quarantine)}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:9px 18px;border-bottom:1px solid var(--line)}
+  th{color:var(--faint);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+  tbody tr{transition:background .15s;cursor:pointer}
+  tbody tr:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  td.ip{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .scroll{overflow:auto}.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+  .bar{height:7px;border-radius:4px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
+  .bar>span{display:block;height:100%;border-radius:4px;transition:width .6s var(--ease)}
+  .filters{display:flex;gap:6px}.f{font-size:10.5px;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid var(--line2);color:var(--dim)}
+  .f.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--dim);padding:11px 18px;border-top:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px}
+
+  .ctx .dim{display:grid;grid-template-columns:168px 1fr 40px;gap:10px;align-items:center;margin:7px 0;font-size:12px}
+  .dim .v{text-align:right;font-variant-numeric:tabular-nums}
+  .ctxflow{font-size:16px;font-weight:600;font-family:ui-monospace,Menlo,monospace}
+  .ctxmeta{color:var(--dim);font-size:12px;margin:6px 0 12px}
+
+  /* analytics */
+  .classrow{display:grid;grid-template-columns:200px 1fr 120px;gap:12px;align-items:center;margin:9px 0;font-size:12.5px}
+  .classrow .nm{color:var(--text)}
+  .conf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .confcell{padding:16px;border-radius:14px;text-align:center;border:1px solid var(--line)}
+  .confcell .n{font-size:28px;font-weight:650;font-variant-numeric:tabular-nums}
+  .confcell .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .metrics .m{text-align:center;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--panel-solid) 60%,transparent)}
+  .metrics .m .n{font-size:22px;font-weight:650}.metrics .m .k{font-size:10.5px;color:var(--dim);margin-top:2px}
+
+  /* host cards + drilldown */
+  .hostgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .hostcard{padding:15px 16px;cursor:pointer;transition:transform .2s var(--ease),border-color .2s}
+  .hostcard:hover{transform:translateY(-3px);border-color:var(--accent)}
+  .hostcard .hip{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;font-weight:600}
+  .hostcard .hmeta{color:var(--dim);font-size:11.5px;margin:7px 0}
+  .back{font-size:13px;color:var(--accent);cursor:pointer;margin-bottom:14px;display:inline-block}
+  canvas{display:block;width:100%}
+  .chartwrap{position:relative;padding:8px 10px 10px}
+  .tip{position:absolute;pointer-events:none;background:var(--panel-solid);border:1px solid var(--line2);border-radius:8px;
+    padding:6px 9px;font-size:11px;opacity:0;transition:opacity .15s;white-space:nowrap;box-shadow:var(--shadow)}
+
+  .toasts{position:fixed;right:22px;bottom:22px;display:flex;flex-direction:column;gap:10px;z-index:80}
+  .toast{min-width:250px;max-width:340px;padding:12px 15px;border-radius:14px;animation:tin .4s var(--ease);border-left:3px solid var(--accent)}
+  .toast.q{border-left-color:var(--quarantine)}.toast.fp{border-left-color:var(--ratelimit)}
+  .toast .ti{font-size:12.5px;font-weight:600}.toast .td{font-size:11.5px;color:var(--dim);margin-top:2px}
+  @keyframes tin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+  .toast.out{animation:tout .4s var(--ease) forwards}@keyframes tout{to{opacity:0;transform:translateX(40px)}}
+
+  @media(max-width:1120px){.tiles{grid-template-columns:repeat(3,1fr)}.grid,.grid3{grid-template-columns:1fr}
+    .app{grid-template-columns:1fr}.sidebar{position:static;border-right:0;border-bottom:1px solid var(--line)}.nav{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">🛡</div>
+    <div><h1>Adaptive Firewall Console</h1><div class="sub">CSE-CIC-IDS2018 · DNN + context + stateful policy</div></div></div>
+  <div class="spacer"></div>
+  <div class="pills">
+    <span class="chip"><span class="led"></span><span id="modeTag">replay</span></span>
+    <span class="chip" id="geoTag">geo —</span><span class="chip" id="ctxTag">context —</span>
+  </div>
+  <div class="controls">
+    {% if allow_live %}<div class="seg"><button id="btnReplay" class="on">Replay</button><button id="btnLive">Live</button></div>{% endif %}
+    <button id="btnPlay" class="primary">⏸</button><button id="btnRestart" class="ghost">↺</button>
+    <label class="chip">speed <input id="speed" type="range" min="2" max="400" value="25"> <span id="spd">25</span></label>
+    <button id="btnTheme" class="ghost">◐</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <nav class="nav">
+      <a class="on" data-view="overview"><span class="ic">◉</span> Overview</a>
+      <a data-view="flows"><span class="ic">≣</span> Live Flows</a>
+      <a data-view="hosts"><span class="ic">⌂</span> Hosts</a>
+      <a data-view="analytics"><span class="ic">▤</span> Analytics</a>
+    </nav>
+    <div class="note">Decisions stream through the real detection + context + firewall engine. Click a flow or host anywhere to inspect it.</div>
+  </aside>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section class="view on" id="v-overview">
+      <div class="tiles">
+        <div class="tile glass"><div class="spark" style="background:var(--accent)"></div><div class="label">Flows</div><div class="val" data-count id="t_total">0</div><div class="foot" id="t_rate">replay 0%</div></div>
+        <div class="tile glass"><div class="spark" style="background:var(--allow)"></div><div class="label">Attacks blocked</div><div class="val" style="color:var(--allow)" data-count data-suffix="%" id="t_recall">0</div><div class="foot" id="t_recall_f">recall</div></div>
+        <div class="tile glass"><div class="spark" style="background:var(--block)"></div><div class="label">Benign blocked</div><div class="val" style="color:var(--block)" data-count data-suffix="%" data-dec="1" id="t_fpr">0</div><div class="foot">false-positive rate</div></div>
+        <div class="tile glass"><div class="spark" style="background:var(--accent2)"></div><div class="label">Active rules</div><div class="val" data-count id="t_rules">0</div><div class="foot">nftables set</div></div>
+        <div class="tile glass"><div class="spark" style="background:var(--quarantine)"></div><div class="label">Quarantined</div><div class="val" style="color:var(--quarantine)" data-count id="t_quar">0</div><div class="foot">repeat offenders</div></div>
+        <div class="tile glass"><div class="spark" style="background:var(--monitor)"></div><div class="label">Latency</div><div class="val" id="t_lat">0<span style="font-size:14px;color:var(--dim)"> µs</span></div><div class="foot">per flow</div></div>
+      </div>
+      <div class="grid">
+        <div class="card glass"><h3>Live decisions <span class="mutetxt" style="font-weight:400;text-transform:none;letter-spacing:0">click → inspect</span></h3>
+          <div class="feed" id="feed"></div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--allow)"></i>ALLOW</span><span><i class="dot" style="background:var(--ratelimit)"></i>RATE</span>
+            <span><i class="dot" style="background:var(--block)"></i>BLOCK</span><span><i class="dot" style="background:var(--droprule)"></i>DROP</span>
+            <span><i class="dot" style="background:var(--quarantine)"></i>QUARANTINE</span></div>
+        </div>
+        <div class="card glass"><h3>Decisions over time</h3>
+          <div class="chartwrap"><canvas id="chart" width="900" height="150"></canvas><div class="tip" id="tip"></div></div>
+          <h3 style="border-top:1px solid var(--line)">Context analyzer <span class="chip" id="ctxFlow">latest flagged</span></h3>
+          <div class="ctx pad" id="ctxPanel"><div class="mutetxt">waiting for a flagged flow…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE FLOWS -->
+    <section class="view" id="v-flows">
+      <div class="vhead"><h2>Live Flows</h2>
+        <input class="search" id="flowSearch" placeholder="search IP / attack type…">
+        <div class="filters" id="flowFilters">
+          <span class="f on" data-f="">All</span><span class="f" data-f="BLOCK">Blocked</span>
+          <span class="f" data-f="DROP_BY_RULE">Dropped</span><span class="f" data-f="RATE_LIMIT">Rate-limited</span>
+          <span class="f" data-f="ALLOW">Allowed</span></div>
+        <span class="vsub" id="flowCount"></span>
+      </div>
+      <div class="grid">
+        <div class="card glass"><div class="scroll feedtall">
+          <table><thead><tr><th>#</th><th>Source IP</th><th>Type</th><th>ML</th><th>Risk</th><th>Action</th></tr></thead>
+          <tbody id="flowRows"></tbody></table></div></div>
+        <div class="card glass"><h3>Flow context <span class="chip" id="flowCtxTag">select a flow</span></h3>
+          <div class="ctx pad" id="flowCtx"><div class="mutetxt">click any flow to see its context breakdown.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOSTS -->
+    <section class="view" id="v-hosts">
+      <div class="vhead"><h2 id="hostsTitle">Hosts</h2><span class="vsub" id="hostsCount"></span>
+        <div class="spacer"></div><div class="filters" id="hostSort">
+          <span class="f on" data-s="reputation">By reputation</span><span class="f" data-s="flows">By flows</span><span class="f" data-s="strikes">By strikes</span></div></div>
+      <div id="hostList" class="hostgrid"></div>
+      <div id="hostDetail" style="display:none"></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section class="view" id="v-analytics">
+      <div class="vhead"><h2>Analytics</h2><span class="vsub">live, over flows processed so far</span></div>
+      <div class="grid">
+        <div class="card glass"><h3>Block rate by attack class</h3><div class="pad" id="byClass"></div></div>
+        <div class="card glass"><h3>Detection quality (vs. true label)</h3>
+          <div class="pad"><div class="conf" id="conf"></div><div class="metrics" id="confMetrics"></div></div></div>
+      </div>
+      <div class="grid" style="margin-top:18px">
+        <div class="card glass"><h3>Decision-risk distribution</h3>
+          <div class="chartwrap"><canvas id="histCanvas" width="900" height="210"></canvas></div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--allow)"></i>allow zone (&lt;60)</span>
+            <span><i class="dot" style="background:var(--ratelimit)"></i>rate-limit (60–79)</span>
+            <span><i class="dot" style="background:var(--block)"></i>block (≥79)</span>
+            <span class="mutetxt" style="margin-left:auto">x: decision risk · y: flows</span>
+          </div></div>
+        <div class="card glass"><h3>Decision latency</h3><div class="pad" id="latPanel"></div>
+          <h3 style="border-top:1px solid var(--line)">Decisions over time</h3><div class="chartwrap"><canvas id="chart2" width="900" height="150"></canvas></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $=id=>document.getElementById(id), $$=s=>document.querySelector(s);
+const COL={ALLOW:'#34d399',MONITOR:'#f5d06b',RATE_LIMIT:'#f59e4b',BLOCK:'#f0616a',DROP_BY_RULE:'#b83a42'};
+let view='overview', paused=false, lastSeq=0, pinned=null, recentCache={};
+let flowFilter='', flowQ='', hostSort='reputation', timeline=[], chartData=[], seenQuar=new Set(), toastOn=false;
+
+// ---- controls ----
+async function post(a,x={}){try{await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a,...x})});}catch(_){}}
+$('btnPlay').onclick=async()=>{paused=!paused;await post(paused?'pause':'resume');$('btnPlay').textContent=paused?'▶':'⏸';};
+$('btnRestart').onclick=()=>{lastSeq=0;$('feed').innerHTML='';post('restart');};
+$('speed').oninput=e=>{$('spd').textContent=e.target.value;post('speed',{fps:+e.target.value});};
+$('btnTheme').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('fw-theme',h.dataset.theme);}catch(_){}};
+try{const t=localStorage.getItem('fw-theme');if(t)document.documentElement.dataset.theme=t;}catch(_){}
+if($('btnLive')){$('btnLive').onclick=async()=>{await post('mode',{mode:'live'});$('btnLive').classList.add('on');$('btnReplay').classList.remove('on');$('modeTag').textContent='live capture';};
+  $('btnReplay').onclick=async()=>{await post('mode',{mode:'replay'});$('btnReplay').classList.add('on');$('btnLive').classList.remove('on');$('modeTag').textContent='replay';};}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();$('btnPlay').click();}});
+
+// ---- nav ----
+document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>setView(a.dataset.view));
+function setView(v){view=v;
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='hosts'){$('hostDetail').style.display='none';$('hostList').style.display='';pollHosts();}
+  if(v==='flows')pollFlows();if(v==='analytics')pollAnalytics();}
+
+// ---- animated counters ----
+const cc={};
+function count(el,t){const dec=+el.dataset.dec||0,suf=el.dataset.suffix||'';const cur=cc[el.id]??0;
+  if(Math.abs(cur-t)<.01){el.textContent=t.toFixed(dec)+suf;return;}const s=performance.now(),f=cur;
+  (function tk(n){const p=Math.min(1,(n-s)/500),e=1-Math.pow(1-p,3),v=f+(t-f)*e;el.textContent=v.toFixed(dec)+suf;cc[el.id]=v;if(p<1)requestAnimationFrame(tk);else cc[el.id]=t;})(s);}
+
+// ---- overview feed ----
+function feedRow(e){const r=e.risk.toFixed(0).padStart(3),l=e.true_label||e.predicted||'—',a=e.action.replace(/_/g,' ').replace('DROP BY RULE','DROP');
+  return `<div class="row" data-seq="${e.seq}"><span class="sq">${e.seq}</span><span class="ip">${e.ip}</span>`+
+  `<span class="lbl">${l}${e.category?' · '+e.category:''}</span><span class="risk ${e.action}">${r}</span><span class="pill p-${e.action}">${a}</span></div>`;}
+async function pollEvents(){try{
+  const evs=await(await fetch('/api/events?after='+lastSeq)).json();
+  const feed=$('feed');let html='';
+  for(const e of evs){lastSeq=Math.max(lastSeq,e.seq);recentCache[e.seq]=e;
+    if(e.action!=='ALLOW'||Math.random()<.5)html=feedRow(e)+html;
+    if(e.context){if(!pinned&&e.action!=='ALLOW')renderCtx($('ctxPanel'),e,false);
+      if(e.context.fingerprint_changed)toast('fp','Device fingerprint changed',e.ip+' now presents '+(e.context.device_os||'a new stack'));}}
+  if(html){feed.insertAdjacentHTML('afterbegin',html);while(feed.childElementCount>120)feed.lastElementChild.remove();}
+  const ks=Object.keys(recentCache);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete recentCache[k]);
+}catch(_){}}
+$('feed').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const ev=recentCache[+r.dataset.seq];if(!ev||!ev.context)return;
+  pinned=+r.dataset.seq;$('ctxFlow').textContent='pinned #'+pinned;[...$('feed').children].forEach(x=>x.classList.toggle('pinned',x.dataset.seq==pinned));renderCtx($('ctxPanel'),ev,true);});
+
+// ---- context panel ----
+const DIMS=[["geographic_anomaly","Geographic anomaly"],["device_trust","Device trust (untrust)"],["temporal_anomaly","Temporal anomaly"],
+  ["failed_connection_rate","Failed-connection rate"],["connection_frequency","Connection frequency"],["behavioral_score","Behavioural score"],
+  ["service_deviation","Service deviation"],["protocol_deviation","Protocol deviation"]];
+function renderCtx(host,e,pin){const c=e.context;if(!c){host.innerHTML='<div class="mutetxt">no context for this flow.</div>';return;}
+  const col=v=>v>.66?'var(--block)':v>.33?'var(--ratelimit)':'var(--allow)';
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span class="ctxflow">${e.ip}</span><span>`+
+    `<span class="chip">${c.country} · ${c.region}</span> <span class="chip">${c.device_os||'?'}${c.fingerprint_changed?' ⚠':''}</span> <span class="pill p-${e.action}">${e.action.replace(/_/g,' ')}</span></span></div>`;
+  h+=`<div class="ctxmeta">ML risk <b class="${e.action}">${e.model_risk}</b> → context <b>${(c.context_score*100).toFixed(0)}</b> → decision <b class="${e.action}">${e.risk}</b>`+(pin?' · <a onclick="unpin()">unpin ✕</a>':'')+`</div>`;
+  for(const [k,lab] of DIMS){if(!(k in c))continue;const v=c[k]||0;
+    h+=`<div class="dim"><span class="mutetxt">${lab}</span><div class="bar"><span style="width:${(v*100).toFixed(0)}%;background:${col(v)}"></span></div><span class="v">${(v*100).toFixed(0)}</span></div>`;}
+  host.innerHTML=h;}
+window.unpin=()=>{pinned=null;$('ctxFlow').textContent='latest flagged';};
+
+// ---- snapshot (global: header pills, toasts, overview tiles) ----
+async function pollSnap(){try{const s=await(await fetch('/api/snapshot')).json();const c=s.counts,m=s.metrics;
+  count($('t_total'),c.total);count($('t_recall'),m.recall);count($('t_fpr'),m.fpr);count($('t_rules'),s.active_rule_count);count($('t_quar'),s.quarantined);
+  $('t_recall_f').textContent=`recall · ${m.tp} / ${m.tp+m.fn} attacks`;
+  for(const h of s.top_hosts)if(h.quarantined&&!seenQuar.has(h.ip)){seenQuar.add(h.ip);toast('q','Host quarantined',h.ip+' · '+(h.country||'')+' · rep '+h.reputation+'%');}
+  if(s.geoip)$('geoTag').textContent='geo: '+s.geoip;if(s.context_mode)$('ctxTag').textContent='context: '+s.context_mode;
+  timeline=s.timeline;if(view==='overview')drawChart($('chart'),$('tip'));
+}catch(_){}}
+async function pollStatus(){try{const s=await(await fetch('/api/status')).json();$('t_rate').textContent=`${s.active_mode} · ${s.percent||0}%`;}catch(_){}}
+async function pollLat(){try{const evs=await(await fetch('/api/events?after=0')).json();if(evs.length){const a=evs.reduce((x,e)=>x+(e.latency_us||0),0)/evs.length;$('t_lat').innerHTML=a.toFixed(1)+'<span style="font-size:14px;color:var(--dim)"> µs</span>';}}catch(_){}}
+
+// ---- FLOWS view ----
+$('flowSearch').oninput=e=>{flowQ=e.target.value;pollFlows();};
+$('flowFilters').onclick=e=>{const f=e.target.dataset.f;if(f===undefined)return;flowFilter=f;[...$('flowFilters').children].forEach(c=>c.classList.toggle('on',c.dataset.f===f));pollFlows();};
+async function pollFlows(){if(view!=='flows')return;try{
+  const u=`/api/flows?limit=250&action=${encodeURIComponent(flowFilter)}&q=${encodeURIComponent(flowQ)}`;
+  const f=await(await fetch(u)).json();$('flowCount').textContent=f.length+' flows';
+  $('flowRows').innerHTML=f.map(e=>{const l=e.true_label||e.predicted||'—';
+    return `<tr data-seq="${e.seq}"><td class="sq">${e.seq}</td><td class="ip">${e.ip}</td><td class="lbl">${l}</td>`+
+    `<td class="mutetxt">${e.model_risk??'—'}</td><td class="risk ${e.action}">${e.risk.toFixed(0)}</td><td><span class="pill p-${e.action}">${e.action.replace(/_/g,' ')}</span></td></tr>`;}).join('');
+  [...$('flowRows').children].forEach(tr=>{const e=f.find(x=>x.seq==tr.dataset.seq);tr.onclick=()=>{$('flowCtxTag').textContent=e.ip;renderCtx($('flowCtx'),e,false);};});
+}catch(_){}}
+
+// ---- HOSTS view ----
+$('hostSort').onclick=e=>{const s=e.target.dataset.s;if(!s)return;hostSort=s;[...$('hostSort').children].forEach(c=>c.classList.toggle('on',c.dataset.s===s));pollHosts();};
+async function pollHosts(){if(view!=='hosts'||$('hostDetail').style.display!=='none')return;try{
+  const d=await(await fetch('/api/hosts?limit=60&sort='+hostSort)).json();$('hostsCount').textContent=d.total+' hosts seen';
+  $('hostList').innerHTML=d.hosts.map(h=>{const col=h.reputation>50?'var(--block)':h.reputation>25?'var(--ratelimit)':'var(--allow)';
+    return `<div class="hostcard glass" data-ip="${h.ip}"><div class="hip">${h.ip}${h.quarantined?' 🔒':''}</div>`+
+    `<div class="hmeta">${h.country||'—'} · ${h.device_os||'—'} · ${h.flows} flows · ${h.strikes} strikes</div>`+
+    `<div class="bar"><span style="width:${h.reputation}%;background:${col}"></span></div>`+
+    `<div class="hmeta">reputation ${h.reputation}% · fail ${h.failed_rate}%</div></div>`;}).join('');
+  [...$('hostList').children].forEach(c=>c.onclick=()=>showHost(c.dataset.ip));
+}catch(_){}}
+async function showHost(ip){try{const h=await(await fetch('/api/host/'+ip)).json();if(h.error)return;
+  $('hostList').style.display='none';const d=$('hostDetail');d.style.display='';
+  const col=h.reputation>50?'var(--block)':h.reputation>25?'var(--ratelimit)':'var(--allow)';
+  d.innerHTML=`<span class="back" onclick="backHosts()">← all hosts</span>
+    <div class="grid"><div class="card glass"><h3>${ip} ${h.quarantined?'· 🔒 quarantined':''}</h3><div class="pad">
+      <div class="hmeta" style="font-size:13px">${h.country||'—'} (${h.region||'—'}) · device ${h.device_os} · ${h.flows_seen} flows · ${h.strikes} strikes · fail ${h.failed_rate}%</div>
+      <div style="margin:12px 0 4px" class="mutetxt">reputation ${h.reputation}%</div><div class="bar"><span style="width:${h.reputation}%;background:${col}"></span></div>
+      <div style="margin-top:16px" class="mutetxt">reputation history</div><canvas id="repSpark" width="440" height="70"></canvas>
+      <div style="margin-top:12px" class="mutetxt">firewall rules for this host</div>
+      ${(h.rule_history.length?h.rule_history:[]).map(r=>`<div style="font-size:12px;margin-top:6px"><span class="${r.action}">${r.action}</span> <span class="mutetxt">${r.rule_id} · ${r.reason} · ${r.hits} hits</span></div>`).join('')||'<div class="mutetxt" style="font-size:12px;margin-top:6px">none</div>'}
+    </div></div>
+    <div class="card glass"><h3>Flows from this host <span class="chip">${h.flows_dropped}/${h.flows_shown} dropped</span></h3>
+      <div class="scroll" style="height:430px"><table><thead><tr><th>#</th><th>Type</th><th>Risk</th><th>Action</th></tr></thead><tbody>
+      ${h.flows.map(e=>`<tr><td class="sq">${e.seq}</td><td class="lbl">${e.true_label||e.predicted||'—'}</td><td class="risk ${e.action}">${e.risk.toFixed(0)}</td><td><span class="pill p-${e.action}">${e.action.replace(/_/g,' ')}</span></td></tr>`).join('')}
+      </tbody></table></div></div></div>`;
+  drawSpark($('repSpark'),h.rep_hist);
+}catch(_){}}
+window.backHosts=()=>{$('hostDetail').style.display='none';$('hostList').style.display='';pollHosts();};
+function drawSpark(cv,data){const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);if(!data.length)return;
+  const max=100,st=W/Math.max(1,data.length-1);x.beginPath();data.forEach((v,i)=>{const px=i*st,py=H-(v/max)*(H-6)-3;i?x.lineTo(px,py):x.moveTo(px,py);});
+  x.strokeStyle='#5e9dff';x.lineWidth=2;x.stroke();x.lineTo(W,H);x.lineTo(0,H);x.closePath();
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(94,157,255,.35)');g.addColorStop(1,'rgba(94,157,255,0)');x.fillStyle=g;x.fill();}
+
+// ---- ANALYTICS view ----
+async function pollAnalytics(){if(view!=='analytics')return;try{const a=await(await fetch('/api/analytics')).json();
+  const maxf=Math.max(1,...a.by_class.map(r=>r.flows));
+  $('byClass').innerHTML=a.by_class.slice(0,12).map(r=>{const rc=r.rate>=90?'var(--allow)':r.rate>=50?'var(--ratelimit)':'var(--block)';
+    return `<div class="classrow"><span class="nm">${r.label}</span><div class="bar"><span style="width:${r.rate}%;background:${rc}"></span></div>`+
+    `<span class="mutetxt" style="text-align:right">${r.rate}% · ${r.dropped}/${r.flows}</span></div>`;}).join('');
+  const c=a.confusion;
+  $('conf').innerHTML=[['tp','True positives','var(--allow)'],['fn','Missed attacks','var(--block)'],['fp','False alarms','var(--block)'],['tn','True negatives','var(--allow)']]
+    .map(([k,lab,cl])=>`<div class="confcell"><div class="n" style="color:${cl}">${c[k].toLocaleString()}</div><div class="k">${lab}</div></div>`).join('');
+  $('confMetrics').innerHTML=[['recall','Recall'],['precision','Precision'],['fpr','FPR'],['accuracy','Accuracy']]
+    .map(([k,lab])=>`<div class="m"><div class="n">${c[k]}%</div><div class="k">${lab}</div></div>`).join('');
+  drawHist(a.risk_hist);$('latPanel').innerHTML=`<div class="metrics"><div class="m"><div class="n">${a.latency.mean}</div><div class="k">mean µs</div></div>`+
+    `<div class="m"><div class="n">${a.latency.p50}</div><div class="k">p50 µs</div></div><div class="m"><div class="n">${a.latency.p99}</div><div class="k">p99 µs</div></div>`+
+    `<div class="m"><div class="n">${(a.latency.n/1000).toFixed(1)}k</div><div class="k">samples</div></div></div>`;
+  timeline=a.timeline;drawChart($('chart2'),null);
+}catch(_){}}
+function drawHist(h){const cv=$('histCanvas'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement),dim=cs.getPropertyValue('--dim')||'#8b96b8',line=cs.getPropertyValue('--line2')||'rgba(255,255,255,.14)';
+  const mL=38,mB=26,mT=18,plotW=W-mL,plotH=H-mB-mT,n=h.length,bw=plotW/n,max=Math.max(1,...h);
+  x.font='11px -apple-system,Segoe UI,sans-serif';x.textBaseline='middle';
+  // y grid + labels (0, half, max)
+  x.strokeStyle=line;x.fillStyle=dim;x.textAlign='right';
+  [0,.5,1].forEach(f=>{const yv=Math.round(max*f),y=mT+plotH-f*plotH;
+    x.globalAlpha=.4;x.beginPath();x.moveTo(mL,y);x.lineTo(W,y);x.stroke();x.globalAlpha=1;
+    x.fillText(yv,mL-6,y);});
+  // bars coloured by firewall zone
+  h.forEach((v,i)=>{const bh=v/max*plotH,bx=mL+i*bw,by=mT+plotH-bh;
+    const c=i<12?'#34d399':i<16?'#f59e4b':'#f0616a';const g=x.createLinearGradient(0,by,0,mT+plotH);
+    g.addColorStop(0,c);g.addColorStop(1,c+'55');x.fillStyle=g;x.fillRect(bx+1,by,Math.max(1,bw-2),bh);});
+  // x ticks every 25 (bins are 0..100 in steps of 5)
+  x.fillStyle=dim;x.textAlign='center';x.textBaseline='top';
+  [0,25,50,75,100].forEach(p=>{const bx=mL+(p/100)*plotW;x.fillText(p,bx,mT+plotH+7);});
+  // threshold markers
+  x.textBaseline='bottom';
+  [[60,'monitor'],[79,'block']].forEach(([p,lab])=>{const bx=mL+(p/100)*plotW;
+    x.strokeStyle=cs.getPropertyValue('--text')||'#fff';x.globalAlpha=.35;x.setLineDash([3,3]);
+    x.beginPath();x.moveTo(bx,mT);x.lineTo(bx,mT+plotH);x.stroke();x.setLineDash([]);x.globalAlpha=.75;
+    x.fillStyle=dim;x.textAlign=p>85?'right':'left';x.fillText(lab,bx+(p>85?-4:4),mT+11);x.globalAlpha=1;});
+  // axis titles
+  x.fillStyle=dim;x.textAlign='center';x.textBaseline='bottom';x.fillText('decision risk score',mL+plotW/2,H);}
+
+// ---- shared chart ----
+function drawChart(cv,tipEl){const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);chartData=timeline.slice(-110);if(!chartData.length)return;
+  const keys=['ALLOW','MONITOR','RATE_LIMIT','BLOCK','DROP_BY_RULE'],max=Math.max(1,...chartData.map(d=>keys.reduce((a,k)=>a+(d[k]||0),0))),bw=W/chartData.length;
+  chartData.forEach((d,i)=>{let y=H;for(const k of keys){const h=(d[k]||0)/max*(H-8);const g=x.createLinearGradient(0,y-h,0,y);g.addColorStop(0,COL[k]);g.addColorStop(1,COL[k]+'66');x.fillStyle=g;x.fillRect(i*bw,y-h,Math.max(1,bw-.6),h);y-=h;}});}
+$('chart').addEventListener('mousemove',e=>{const r=e.target.getBoundingClientRect();if(!chartData.length)return;const i=Math.floor((e.clientX-r.left)/r.width*chartData.length),d=chartData[i];if(!d)return;
+  const keys=['ALLOW','MONITOR','RATE_LIMIT','BLOCK','DROP_BY_RULE'],tip=$('tip');tip.innerHTML=keys.filter(k=>d[k]).map(k=>`<span style="color:${COL[k]}">●</span> ${k} ${d[k]}`).join('<br>')||'—';
+  tip.style.left=Math.min(e.clientX-r.left+12,r.width-120)+'px';tip.style.top='8px';tip.style.opacity=1;});
+$('chart').addEventListener('mouseleave',()=>$('tip').style.opacity=0);
+
+// ---- toasts ----
+function toast(cls,ti,td){if(!toastOn)return;const el=document.createElement('div');el.className='toast glass '+cls;
+  el.innerHTML=`<div class="ti">${ti}</div><div class="td">${td}</div>`;$('toasts').appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400);},4200);while($('toasts').childElementCount>4)$('toasts').firstElementChild.remove();}
+setTimeout(()=>toastOn=true,1800);
+
+pollSnap();pollStatus();pollLat();
+setInterval(pollEvents,350);setInterval(pollSnap,900);setInterval(pollStatus,1300);setInterval(pollLat,1500);
+setInterval(()=>{if(view==='flows')pollFlows();if(view==='hosts')pollHosts();if(view==='analytics')pollAnalytics();},1400);
+</script>
+</body>
+</html>

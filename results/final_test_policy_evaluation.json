@@ -1,0 +1,23 @@
+{
+  "evaluation_split": "held-out test",
+  "policy_source": "selected using validation data only",
+  "thresholds": {
+    "monitor": 25.0,
+    "rate_limit": 60.0,
+    "block": 79.0
+  },
+  "total_flows": 34526,
+  "attack_flows": 30526,
+  "benign_flows": 4000,
+  "attack_blocking_percent": 89.622,
+  "attack_containment_percent": 95.227,
+  "benign_false_block_percent": 4.65,
+  "benign_disruption_percent": 24.325,
+  "action_counts": {
+    "ALLOW": 1829,
+    "MONITOR": 2655,
+    "RATE_LIMIT": 2498,
+    "BLOCK": 27544
+  },
+  "note": "Thresholds were selected using validation data and were not tuned on the test split. Actions are simulated; no real firewall was changed."
+}

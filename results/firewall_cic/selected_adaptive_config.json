@@ -1,0 +1,16 @@
+{
+  "selected_on": "validation",
+  "fpr_budget": 0.04666666666666667,
+  "config": {
+    "ban_min_reputation": 0.5,
+    "ban_exempt_below": 0.25,
+    "first_alert_rate_limit_below": 0.9,
+    "base_block_ttl": 30.0
+  },
+  "validation": {
+    "recall": 0.9904,
+    "fpr": 0.0462,
+    "precision": 0.9939,
+    "benign_disruption": 0.0754
+  }
+}

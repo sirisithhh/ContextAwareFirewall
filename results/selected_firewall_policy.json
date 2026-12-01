@@ -1,0 +1,22 @@
+{
+  "policy": "monitor=25,rate=60,block=79",
+  "policy_type": "grid_search",
+  "monitor_threshold": 25,
+  "rate_limit_threshold": 60,
+  "block_threshold": 79,
+  "total_flows": 20716,
+  "attack_blocking_percent": 89.556,
+  "attack_containment_percent": 95.103,
+  "benign_false_block_percent": 4.667,
+  "benign_disruption_percent": 23.5,
+  "action_counts": {
+    "ALLOW": 1091,
+    "MONITOR": 1642,
+    "RATE_LIMIT": 1468,
+    "BLOCK": 16515
+  },
+  "selection_status": "meets_both_targets",
+  "target_attack_containment_percent": 95.0,
+  "maximum_benign_false_block_percent": 5.0,
+  "selection_basis": "Validation data only. Do not tune thresholds on test results."
+}

@@ -1,0 +1,21 @@
+                          precision    recall  f1-score   support
+
+                  Benign       0.89      0.55      0.68      4000
+                     Bot       0.99      1.00      0.99      4000
+        Brute Force -Web       0.44      0.76      0.56       114
+        Brute Force -XSS       0.52      0.83      0.64        46
+        DDOS attack-HOIC       1.00      1.00      1.00      4000
+    DDOS attack-LOIC-UDP       0.98      1.00      0.99       346
+  DDoS attacks-LOIC-HTTP       0.99      1.00      0.99      4000
+   DoS attacks-GoldenEye       1.00      1.00      1.00      4000
+        DoS attacks-Hulk       1.00      1.00      1.00      4000
+DoS attacks-SlowHTTPTest       0.00      0.00      0.00        11
+   DoS attacks-Slowloris       0.99      1.00      1.00      1982
+          FTP-BruteForce       0.45      1.00      0.62        10
+           Infilteration       0.67      0.89      0.77      4000
+           SQL Injection       0.21      0.82      0.33        17
+          SSH-Bruteforce       1.00      1.00      1.00      4000
+
+                accuracy                           0.93     34526
+               macro avg       0.74      0.86      0.77     34526
+            weighted avg       0.94      0.93      0.93     34526

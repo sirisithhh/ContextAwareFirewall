@@ -1,0 +1,2207 @@
+]633;E;for file in src/preprocess.py src/train_dnn.py src/train_rnn.py src/train_lstm.py src/create_sequences.py src/compare_models.py src/plot_results.py src/inspect_dataset.py src/evaluation/model_evaluation.py src/context/context_features.py src/context/generate_predictions.py src/context/risk_engine.py src/firewall/adaptive_firewall.py src/firewall/firewall_report.py src/firewall/firewall_plots.py src/firewall/demo.py;7c659360-e000-424a-8daa-8742b2879a60]633;C
+============================================================
+FILE: src/preprocess.py
+============================================================
+import os
+import joblib
+import numpy as np
+import pandas as pd
+
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from imblearn.over_sampling import SMOTE
+
+
+TRAIN_PATH = "data/raw/KDDTrain+.txt"
+TEST_PATH = "data/raw/KDDTest+.txt"
+
+OUTPUT_DIR = "data/processed"
+
+FEATURE_NAMES = [
+    "duration",
+    "protocol_type",
+    "service",
+    "flag",
+    "src_bytes",
+    "dst_bytes",
+    "land",
+    "wrong_fragment",
+    "urgent",
+    "hot",
+    "num_failed_logins",
+    "logged_in",
+    "num_compromised",
+    "root_shell",
+    "su_attempted",
+    "num_root",
+    "num_file_creations",
+    "num_shells",
+    "num_access_files",
+    "num_outbound_cmds",
+    "is_host_login",
+    "is_guest_login",
+    "count",
+    "srv_count",
+    "serror_rate",
+    "srv_serror_rate",
+    "rerror_rate",
+    "srv_rerror_rate",
+    "same_srv_rate",
+    "diff_srv_rate",
+    "srv_diff_host_rate",
+    "dst_host_count",
+    "dst_host_srv_count",
+    "dst_host_same_srv_rate",
+    "dst_host_diff_srv_rate",
+    "dst_host_same_src_port_rate",
+    "dst_host_srv_diff_host_rate",
+    "dst_host_serror_rate",
+    "dst_host_srv_serror_rate",
+    "dst_host_rerror_rate",
+    "dst_host_srv_rerror_rate",
+]
+
+COLUMNS = FEATURE_NAMES + ["attack_type", "difficulty"]
+
+CATEGORICAL = [
+    "protocol_type",
+    "service",
+    "flag",
+]
+
+NUMERICAL = [
+    column for column in FEATURE_NAMES
+    if column not in CATEGORICAL
+]
+
+
+def load_dataset(path):
+    return pd.read_csv(
+        path,
+        header=None,
+        names=COLUMNS
+    )
+
+
+def create_binary_target(df):
+    return (df["attack_type"] != "normal").astype(np.int32)
+
+
+def main():
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    print("Loading datasets...")
+
+    train_df = load_dataset(TRAIN_PATH)
+    test_df = load_dataset(TEST_PATH)
+
+    print("Training shape:", train_df.shape)
+    print("Test shape:", test_df.shape)
+
+    X_train_raw = train_df[FEATURE_NAMES].copy()
+    X_test_raw = test_df[FEATURE_NAMES].copy()
+
+    y_train = create_binary_target(train_df)
+    y_test = create_binary_target(test_df)
+
+    print()
+    print("Original target distribution:")
+    print("Train:")
+    print(y_train.value_counts().sort_index())
+    print()
+    print("Test:")
+    print(y_test.value_counts().sort_index())
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            (
+                "categorical",
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    sparse=False
+                ),
+                CATEGORICAL
+            ),
+            (
+                "numerical",
+                StandardScaler(),
+                NUMERICAL
+            )
+        ]
+    )
+
+    print()
+    print("Fitting preprocessing pipeline...")
+
+    X_train = preprocessor.fit_transform(X_train_raw)
+    X_test = preprocessor.transform(X_test_raw)
+
+    X_train = X_train.astype(np.float32)
+    X_test = X_test.astype(np.float32)
+
+    print("Encoded training shape:", X_train.shape)
+    print("Encoded test shape:", X_test.shape)
+
+    print()
+    print("Applying SMOTE to training data only...")
+
+    smote = SMOTE(
+        random_state=42
+    )
+
+    X_train_smote, y_train_smote = smote.fit_resample(
+        X_train,
+        y_train
+    )
+
+    print("After SMOTE:")
+    print("Training shape:", X_train_smote.shape)
+    print("Target distribution:")
+    print(pd.Series(y_train_smote).value_counts().sort_index())
+
+    print()
+    print("Saving processed data...")
+
+    np.save(
+        f"{OUTPUT_DIR}/X_train.npy",
+        X_train_smote
+    )
+
+    np.save(
+        f"{OUTPUT_DIR}/y_train.npy",
+        y_train_smote
+    )
+
+    np.save(
+        f"{OUTPUT_DIR}/X_test.npy",
+        X_test
+    )
+
+    np.save(
+        f"{OUTPUT_DIR}/y_test.npy",
+        y_test
+    )
+
+    joblib.dump(
+        preprocessor,
+        f"{OUTPUT_DIR}/preprocessor.joblib"
+    )
+
+    print()
+    print("Saved:")
+    print("X_train.npy")
+    print("y_train.npy")
+    print("X_test.npy")
+    print("y_test.npy")
+    print("preprocessor.joblib")
+
+
+if __name__ == "__main__":
+    main()
+
+============================================================
+FILE: src/train_dnn.py
+============================================================
+import os
+import time
+import random
+
+import numpy as np
+import tensorflow as tf
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+
+
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+os.makedirs("models/dnn", exist_ok=True)
+os.makedirs("results", exist_ok=True)
+
+X_train = np.load("data/processed/X_train.npy")
+y_train = np.load("data/processed/y_train.npy")
+
+X_test = np.load("data/processed/X_test.npy")
+y_test = np.load("data/processed/y_test.npy")
+
+print("X_train:", X_train.shape)
+print("X_test :", X_test.shape)
+
+model = tf.keras.Sequential([
+    tf.keras.layers.Input(shape=(X_train.shape[1],)),
+
+    tf.keras.layers.Dense(256, activation="relu"),
+    tf.keras.layers.Dropout(0.3),
+
+    tf.keras.layers.Dense(128, activation="relu"),
+    tf.keras.layers.Dropout(0.3),
+
+    tf.keras.layers.Dense(64, activation="relu"),
+    tf.keras.layers.Dropout(0.3),
+
+    tf.keras.layers.Dense(1, activation="sigmoid")
+])
+
+optimizer = tf.keras.optimizers.Adam(
+    learning_rate=1e-3
+)
+
+model.compile(
+    optimizer=optimizer,
+    loss="binary_crossentropy",
+    metrics=["accuracy"]
+)
+
+early_stopping = tf.keras.callbacks.EarlyStopping(
+    monitor="val_loss",
+    patience=5,
+    restore_best_weights=True
+)
+
+start_time = time.time()
+
+history = model.fit(
+    X_train,
+    y_train,
+    validation_split=0.2,
+    epochs=50,
+    batch_size=512,
+    callbacks=[early_stopping],
+    verbose=1
+)
+
+training_time = time.time() - start_time
+
+probabilities = model.predict(
+    X_test,
+    batch_size=1024,
+    verbose=0
+).ravel()
+
+predictions = (probabilities >= 0.5).astype(int)
+
+accuracy = accuracy_score(y_test, predictions)
+precision = precision_score(y_test, predictions, zero_division=0)
+recall = recall_score(y_test, predictions, zero_division=0)
+f1 = f1_score(y_test, predictions, zero_division=0)
+
+tn, fp, fn, tp = confusion_matrix(
+    y_test,
+    predictions
+).ravel()
+
+fpr = fp / (fp + tn)
+
+print()
+print("=" * 60)
+print("DNN RESULTS")
+print("=" * 60)
+print("Accuracy :", accuracy)
+print("Precision:", precision)
+print("Recall   :", recall)
+print("F1       :", f1)
+print("FPR      :", fpr)
+print("Training time:", training_time)
+print("Epochs:", len(history.history["loss"]))
+
+model.save("models/dnn/dnn_model.keras")
+
+np.save(
+    "results/dnn_history.npy",
+    history.history,
+    allow_pickle=True
+)
+
+np.save(
+    "results/dnn_predictions.npy",
+    predictions
+)
+
+np.save(
+    "results/dnn_probabilities.npy",
+    probabilities
+)
+
+print()
+print("DNN model saved.")
+
+============================================================
+FILE: src/train_rnn.py
+============================================================
+import os
+import time
+import random
+
+import numpy as np
+import tensorflow as tf
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+
+
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+os.makedirs("models/rnn", exist_ok=True)
+
+X_train = np.load(
+    "data/processed/sequences/X_train_rnn.npy"
+)
+
+y_train = np.load(
+    "data/processed/sequences/y_train_rnn.npy"
+)
+
+X_test = np.load(
+    "data/processed/sequences/X_test_rnn.npy"
+)
+
+y_test = np.load(
+    "data/processed/sequences/y_test_rnn.npy"
+)
+
+print("Training:", X_train.shape)
+print("Test    :", X_test.shape)
+
+model = tf.keras.Sequential([
+    tf.keras.layers.Input(
+        shape=(X_train.shape[1], X_train.shape[2])
+    ),
+
+    tf.keras.layers.SimpleRNN(
+        128,
+        return_sequences=True
+    ),
+
+    tf.keras.layers.Dropout(0.2),
+
+    tf.keras.layers.SimpleRNN(
+        64
+    ),
+
+    tf.keras.layers.Dropout(0.2),
+
+    tf.keras.layers.Dense(
+        1,
+        activation="sigmoid"
+    )
+])
+
+optimizer = tf.keras.optimizers.Adam(
+    learning_rate=1e-3,
+    clipnorm=1.0
+)
+
+model.compile(
+    optimizer=optimizer,
+    loss="binary_crossentropy",
+    metrics=["accuracy"]
+)
+
+early_stopping = tf.keras.callbacks.EarlyStopping(
+    monitor="val_loss",
+    patience=5,
+    restore_best_weights=True
+)
+
+start_time = time.time()
+
+history = model.fit(
+    X_train,
+    y_train,
+    validation_split=0.2,
+    epochs=50,
+    batch_size=256,
+    callbacks=[early_stopping],
+    verbose=1
+)
+
+training_time = time.time() - start_time
+
+probabilities = model.predict(
+    X_test,
+    batch_size=512,
+    verbose=0
+).ravel()
+
+predictions = (
+    probabilities >= 0.5
+).astype(int)
+
+accuracy = accuracy_score(y_test, predictions)
+precision = precision_score(y_test, predictions, zero_division=0)
+recall = recall_score(y_test, predictions, zero_division=0)
+f1 = f1_score(y_test, predictions, zero_division=0)
+
+tn, fp, fn, tp = confusion_matrix(
+    y_test,
+    predictions
+).ravel()
+
+fpr = fp / (fp + tn)
+
+print()
+print("=" * 60)
+print("RNN RESULTS")
+print("=" * 60)
+print("Accuracy :", accuracy)
+print("Precision:", precision)
+print("Recall   :", recall)
+print("F1       :", f1)
+print("FPR      :", fpr)
+print("Training time:", training_time)
+print("Epochs:", len(history.history["loss"]))
+
+model.save("models/rnn/rnn_model.keras")
+
+np.save(
+    "results/rnn_history.npy",
+    history.history,
+    allow_pickle=True
+)
+
+np.save(
+    "results/rnn_predictions.npy",
+    predictions
+)
+
+np.save(
+    "results/rnn_probabilities.npy",
+    probabilities
+)
+
+============================================================
+FILE: src/train_lstm.py
+============================================================
+import os
+import time
+import random
+
+import numpy as np
+import tensorflow as tf
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+
+
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+os.makedirs("models/lstm", exist_ok=True)
+
+X_train = np.load(
+    "data/processed/sequences/X_train_lstm.npy"
+)
+
+y_train = np.load(
+    "data/processed/sequences/y_train_lstm.npy"
+)
+
+X_test = np.load(
+    "data/processed/sequences/X_test_lstm.npy"
+)
+
+y_test = np.load(
+    "data/processed/sequences/y_test_lstm.npy"
+)
+
+print("Training:", X_train.shape)
+print("Test    :", X_test.shape)
+
+model = tf.keras.Sequential([
+    tf.keras.layers.Input(
+        shape=(X_train.shape[1], X_train.shape[2])
+    ),
+
+    tf.keras.layers.LSTM(
+        128,
+        return_sequences=True
+    ),
+
+    tf.keras.layers.Dropout(0.2),
+
+    tf.keras.layers.LSTM(
+        64
+    ),
+
+    tf.keras.layers.Dropout(0.2),
+
+    tf.keras.layers.Dense(
+        64,
+        activation="relu"
+    ),
+
+    tf.keras.layers.Dense(
+        1,
+        activation="sigmoid"
+    )
+])
+
+optimizer = tf.keras.optimizers.Adam(
+    learning_rate=5e-4,
+    clipnorm=1.0
+)
+
+model.compile(
+    optimizer=optimizer,
+    loss="binary_crossentropy",
+    metrics=["accuracy"]
+)
+
+early_stopping = tf.keras.callbacks.EarlyStopping(
+    monitor="val_loss",
+    patience=7,
+    restore_best_weights=True
+)
+
+start_time = time.time()
+
+history = model.fit(
+    X_train,
+    y_train,
+    validation_split=0.2,
+    epochs=50,
+    batch_size=256,
+    callbacks=[early_stopping],
+    verbose=1
+)
+
+training_time = time.time() - start_time
+
+probabilities = model.predict(
+    X_test,
+    batch_size=512,
+    verbose=0
+).ravel()
+
+predictions = (
+    probabilities >= 0.5
+).astype(int)
+
+accuracy = accuracy_score(y_test, predictions)
+precision = precision_score(y_test, predictions, zero_division=0)
+recall = recall_score(y_test, predictions, zero_division=0)
+f1 = f1_score(y_test, predictions, zero_division=0)
+
+tn, fp, fn, tp = confusion_matrix(
+    y_test,
+    predictions
+).ravel()
+
+fpr = fp / (fp + tn)
+
+print()
+print("=" * 60)
+print("LSTM RESULTS")
+print("=" * 60)
+print("Accuracy :", accuracy)
+print("Precision:", precision)
+print("Recall   :", recall)
+print("F1       :", f1)
+print("FPR      :", fpr)
+print("Training time:", training_time)
+print("Epochs:", len(history.history["loss"]))
+
+model.save("models/lstm/lstm_model.keras")
+
+np.save(
+    "results/lstm_history.npy",
+    history.history,
+    allow_pickle=True
+)
+
+np.save(
+    "results/lstm_predictions.npy",
+    predictions
+)
+
+np.save(
+    "results/lstm_probabilities.npy",
+    probabilities
+)
+
+============================================================
+FILE: src/create_sequences.py
+============================================================
+import os
+import numpy as np
+
+
+INPUT_DIR = "data/processed"
+
+X_train = np.load(f"{INPUT_DIR}/X_train.npy")
+y_train = np.load(f"{INPUT_DIR}/y_train.npy")
+
+X_test = np.load(f"{INPUT_DIR}/X_test.npy")
+y_test = np.load(f"{INPUT_DIR}/y_test.npy")
+
+
+def make_sequences(X, y, sequence_length):
+
+    X_seq = []
+    y_seq = []
+
+    for i in range(len(X) - sequence_length + 1):
+
+        X_seq.append(
+            X[i:i + sequence_length]
+        )
+
+        y_seq.append(
+            y[i + sequence_length - 1]
+        )
+
+    return (
+        np.asarray(X_seq, dtype=np.float32),
+        np.asarray(y_seq, dtype=np.int32)
+    )
+
+
+os.makedirs(
+    "data/processed/sequences",
+    exist_ok=True
+)
+
+
+print("Creating RNN sequences...")
+
+X_train_rnn, y_train_rnn = make_sequences(
+    X_train,
+    y_train,
+    10
+)
+
+X_test_rnn, y_test_rnn = make_sequences(
+    X_test,
+    y_test,
+    10
+)
+
+
+print("RNN training:", X_train_rnn.shape)
+print("RNN test    :", X_test_rnn.shape)
+
+
+np.save(
+    "data/processed/sequences/X_train_rnn.npy",
+    X_train_rnn
+)
+
+np.save(
+    "data/processed/sequences/y_train_rnn.npy",
+    y_train_rnn
+)
+
+np.save(
+    "data/processed/sequences/X_test_rnn.npy",
+    X_test_rnn
+)
+
+np.save(
+    "data/processed/sequences/y_test_rnn.npy",
+    y_test_rnn
+)
+
+
+print("Creating LSTM sequences...")
+
+X_train_lstm, y_train_lstm = make_sequences(
+    X_train,
+    y_train,
+    20
+)
+
+X_test_lstm, y_test_lstm = make_sequences(
+    X_test,
+    y_test,
+    20
+)
+
+
+print("LSTM training:", X_train_lstm.shape)
+print("LSTM test    :", X_test_lstm.shape)
+
+
+np.save(
+    "data/processed/sequences/X_train_lstm.npy",
+    X_train_lstm
+)
+
+np.save(
+    "data/processed/sequences/y_train_lstm.npy",
+    y_train_lstm
+)
+
+np.save(
+    "data/processed/sequences/X_test_lstm.npy",
+    X_test_lstm
+)
+
+np.save(
+    "data/processed/sequences/y_test_lstm.npy",
+    y_test_lstm
+)
+
+print("All sequences saved.")
+
+
+============================================================
+FILE: src/compare_models.py
+============================================================
+import numpy as np
+import pandas as pd
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+
+
+models = {
+    "DNN": (
+        "results/dnn_predictions.npy",
+        "data/processed/y_test.npy"
+    ),
+
+    "RNN": (
+        "results/rnn_predictions.npy",
+        "data/processed/sequences/y_test_rnn.npy"
+    ),
+
+    "LSTM": (
+        "results/lstm_predictions.npy",
+        "data/processed/sequences/y_test_lstm.npy"
+    )
+}
+
+
+results = []
+
+for name, (prediction_path, target_path) in models.items():
+
+    y_pred = np.load(prediction_path)
+    y_test = np.load(target_path)
+
+    accuracy = accuracy_score(y_test, y_pred)
+
+    precision = precision_score(
+        y_test,
+        y_pred,
+        zero_division=0
+    )
+
+    recall = recall_score(
+        y_test,
+        y_pred,
+        zero_division=0
+    )
+
+    f1 = f1_score(
+        y_test,
+        y_pred,
+        zero_division=0
+    )
+
+    tn, fp, fn, tp = confusion_matrix(
+        y_test,
+        y_pred
+    ).ravel()
+
+    fpr = fp / (fp + tn)
+
+    results.append({
+        "Model": name,
+        "Accuracy": accuracy,
+        "Precision": precision,
+        "Recall": recall,
+        "F1": f1,
+        "FPR": fpr
+    })
+
+
+df = pd.DataFrame(results)
+
+print()
+print(df.to_string(index=False))
+
+df.to_csv(
+    "results/model_comparison.csv",
+    index=False
+)
+
+print()
+print("Saved results/model_comparison.csv")
+
+============================================================
+FILE: src/plot_results.py
+============================================================
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+os.makedirs("plots", exist_ok=True)
+
+df = pd.read_csv(
+    "results/model_comparison.csv"
+)
+
+metrics = [
+    "Accuracy",
+    "Precision",
+    "Recall",
+    "F1",
+    "FPR"
+]
+
+for metric in metrics:
+
+    plt.figure(figsize=(8, 5))
+
+    plt.bar(
+        df["Model"],
+        df[metric]
+    )
+
+    plt.title(
+        f"{metric} Comparison"
+    )
+
+    plt.ylabel(metric)
+
+    plt.xlabel("Model")
+
+    plt.ylim(0, 1)
+
+    plt.tight_layout()
+
+    plt.savefig(
+        f"plots/{metric.lower()}_comparison.png",
+        dpi=300
+    )
+
+    plt.close()
+
+print("All comparison plots saved.")
+
+============================================================
+FILE: src/inspect_dataset.py
+============================================================
+import pandas as pd
+
+TRAIN_PATH = "data/raw/KDDTrain+.txt"
+TEST_PATH = "data/raw/KDDTest+.txt"
+
+FEATURE_NAMES = [
+    "duration",
+    "protocol_type",
+    "service",
+    "flag",
+    "src_bytes",
+    "dst_bytes",
+    "land",
+    "wrong_fragment",
+    "urgent",
+    "hot",
+    "num_failed_logins",
+    "logged_in",
+    "num_compromised",
+    "root_shell",
+    "su_attempted",
+    "num_root",
+    "num_file_creations",
+    "num_shells",
+    "num_access_files",
+    "num_outbound_cmds",
+    "is_host_login",
+    "is_guest_login",
+    "count",
+    "srv_count",
+    "serror_rate",
+    "srv_serror_rate",
+    "rerror_rate",
+    "srv_rerror_rate",
+    "same_srv_rate",
+    "diff_srv_rate",
+    "srv_diff_host_rate",
+    "dst_host_count",
+    "dst_host_srv_count",
+    "dst_host_same_srv_rate",
+    "dst_host_diff_srv_rate",
+    "dst_host_same_src_port_rate",
+    "dst_host_srv_diff_host_rate",
+    "dst_host_serror_rate",
+    "dst_host_srv_serror_rate",
+    "dst_host_rerror_rate",
+    "dst_host_srv_rerror_rate",
+]
+
+COLUMNS = FEATURE_NAMES + ["attack_type", "difficulty"]
+
+
+def inspect_dataset(path, name):
+    print("=" * 70)
+    print(name)
+    print("=" * 70)
+
+    df = pd.read_csv(
+        path,
+        header=None,
+        names=COLUMNS
+    )
+
+    print(f"Shape: {df.shape}")
+    print(f"Number of columns: {len(df.columns)}")
+    print()
+
+    print("Column names:")
+    print(df.columns.tolist())
+    print()
+
+    print("Data types:")
+    print(df.dtypes)
+    print()
+
+    print("Missing values:")
+    print(df.isnull().sum().sum())
+    print()
+
+    print("Attack type distribution:")
+    print(df["attack_type"].value_counts())
+    print()
+
+    print("Difficulty distribution:")
+    print(df["difficulty"].value_counts().sort_index())
+    print()
+
+    print("Categorical columns:")
+    categorical = df.select_dtypes(include=["object"]).columns.tolist()
+    print(categorical)
+    print()
+
+    print("Numerical columns:")
+    numerical = df.select_dtypes(exclude=["object"]).columns.tolist()
+    print(numerical)
+    print()
+
+    print("First 5 rows:")
+    print(df.head())
+    print()
+
+
+inspect_dataset(TRAIN_PATH, "KDDTrain+")
+
+inspect_dataset(TEST_PATH, "KDDTest+")
+
+============================================================
+FILE: src/evaluation/model_evaluation.py
+============================================================
+import os
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    roc_curve,
+    auc,
+    precision_recall_curve,
+    average_precision_score
+)
+
+
+# ---------------------------------------------------------
+# Paths
+# ---------------------------------------------------------
+
+X_TEST = "data/processed/X_test.npy"
+Y_TEST = "data/processed/y_test.npy"
+
+MODELS = {
+    "DNN": "models/dnn/dnn_model.keras",
+    "RNN": "models/rnn/rnn_model.keras",
+    "LSTM": "models/lstm/lstm_model.keras",
+}
+
+RESULT_DIR = "results/evaluation"
+PLOT_DIR = "plots/evaluation"
+
+os.makedirs(RESULT_DIR, exist_ok=True)
+os.makedirs(PLOT_DIR, exist_ok=True)
+
+
+# ---------------------------------------------------------
+# Sequence creation
+# ---------------------------------------------------------
+
+def create_sequences(X, y, sequence_length):
+
+    X_seq = []
+    y_seq = []
+
+    for i in range(
+        sequence_length - 1,
+        len(X)
+    ):
+
+        X_seq.append(
+            X[
+                i - sequence_length + 1:
+                i + 1
+            ]
+        )
+
+        y_seq.append(
+            y[i]
+        )
+
+    return (
+        np.array(X_seq),
+        np.array(y_seq)
+    )
+
+
+# ---------------------------------------------------------
+# Load test data
+# ---------------------------------------------------------
+
+print("Loading test data...")
+
+X_test = np.load(X_TEST)
+y_test = np.load(Y_TEST)
+
+print(
+    "Original X_test shape:",
+    X_test.shape
+)
+
+print(
+    "Original y_test shape:",
+    y_test.shape
+)
+
+
+# ---------------------------------------------------------
+# Evaluate models
+# ---------------------------------------------------------
+
+summary = []
+
+
+for model_name, model_path in MODELS.items():
+
+    print()
+    print("=" * 60)
+    print("Evaluating:", model_name)
+    print("=" * 60)
+
+    if not os.path.exists(model_path):
+
+        print(
+            "Model not found:",
+            model_path
+        )
+
+        continue
+
+
+    # -----------------------------------------------------
+    # Prepare input according to model architecture
+    # -----------------------------------------------------
+
+    if model_name == "DNN":
+
+        X_eval = X_test
+        y_eval = y_test
+
+    elif model_name == "RNN":
+
+        X_eval, y_eval = create_sequences(
+            X_test,
+            y_test,
+            sequence_length=10
+        )
+
+    elif model_name == "LSTM":
+
+        X_eval, y_eval = create_sequences(
+            X_test,
+            y_test,
+            sequence_length=20
+        )
+
+    else:
+
+        raise ValueError(
+            f"Unknown model: {model_name}"
+        )
+
+
+    print(
+        "Evaluation input shape:",
+        X_eval.shape
+    )
+
+    print(
+        "Evaluation target shape:",
+        y_eval.shape
+    )
+
+
+    # -----------------------------------------------------
+    # Load model
+    # -----------------------------------------------------
+
+    model = tf.keras.models.load_model(
+        model_path
+    )
+
+
+    # -----------------------------------------------------
+    # Generate probabilities
+    # -----------------------------------------------------
+
+    probabilities = model.predict(
+        X_eval,
+        batch_size=512,
+        verbose=0
+    ).reshape(-1)
+
+
+    predictions = (
+        probabilities >= 0.5
+    ).astype(int)
+
+
+    # -----------------------------------------------------
+    # Metrics
+    # -----------------------------------------------------
+
+    accuracy = accuracy_score(
+        y_eval,
+        predictions
+    )
+
+    precision = precision_score(
+        y_eval,
+        predictions,
+        zero_division=0
+    )
+
+    recall = recall_score(
+        y_eval,
+        predictions,
+        zero_division=0
+    )
+
+    f1 = f1_score(
+        y_eval,
+        predictions,
+        zero_division=0
+    )
+
+
+    # -----------------------------------------------------
+    # Confusion matrix
+    # -----------------------------------------------------
+
+    cm = confusion_matrix(
+        y_eval,
+        predictions
+    )
+
+    tn, fp, fn, tp = cm.ravel()
+
+
+    fpr_value = fp / (
+        fp + tn
+    )
+
+
+    # -----------------------------------------------------
+    # ROC
+    # -----------------------------------------------------
+
+    roc_fpr, roc_tpr, _ = roc_curve(
+        y_eval,
+        probabilities
+    )
+
+    roc_auc = auc(
+        roc_fpr,
+        roc_tpr
+    )
+
+
+    # -----------------------------------------------------
+    # Precision-Recall
+    # -----------------------------------------------------
+
+    pr_precision, pr_recall, _ = (
+        precision_recall_curve(
+            y_eval,
+            probabilities
+        )
+    )
+
+    average_precision = (
+        average_precision_score(
+            y_eval,
+            probabilities
+        )
+    )
+
+
+    # -----------------------------------------------------
+    # Store metrics
+    # -----------------------------------------------------
+
+    summary.append({
+
+        "Model": model_name,
+
+        "Accuracy": accuracy,
+
+        "Precision": precision,
+
+        "Recall": recall,
+
+        "F1": f1,
+
+        "FPR": fpr_value,
+
+        "ROC_AUC": roc_auc,
+
+        "Average_Precision":
+            average_precision,
+
+        "TN": tn,
+
+        "FP": fp,
+
+        "FN": fn,
+
+        "TP": tp
+    })
+
+
+    # -----------------------------------------------------
+    # Save probabilities
+    # -----------------------------------------------------
+
+    np.save(
+        f"{RESULT_DIR}/"
+        f"{model_name.lower()}_probabilities.npy",
+        probabilities
+    )
+
+
+    # -----------------------------------------------------
+    # Save predictions
+    # -----------------------------------------------------
+
+    np.save(
+        f"{RESULT_DIR}/"
+        f"{model_name.lower()}_predictions.npy",
+        predictions
+    )
+
+
+    # -----------------------------------------------------
+    # Save confusion matrix
+    # -----------------------------------------------------
+
+    np.savetxt(
+        f"{RESULT_DIR}/"
+        f"{model_name.lower()}_confusion_matrix.csv",
+
+        cm,
+
+        delimiter=",",
+
+        fmt="%d"
+    )
+
+
+    # -----------------------------------------------------
+    # Print results
+    # -----------------------------------------------------
+
+    print()
+
+    print(
+        "Accuracy :",
+        round(accuracy, 4)
+    )
+
+    print(
+        "Precision:",
+        round(precision, 4)
+    )
+
+    print(
+        "Recall   :",
+        round(recall, 4)
+    )
+
+    print(
+        "F1       :",
+        round(f1, 4)
+    )
+
+    print(
+        "FPR      :",
+        round(fpr_value, 4)
+    )
+
+    print(
+        "ROC-AUC  :",
+        round(roc_auc, 4)
+    )
+
+
+# ---------------------------------------------------------
+# Save summary
+# ---------------------------------------------------------
+
+summary_df = pd.DataFrame(
+    summary
+)
+
+
+summary_df.to_csv(
+    f"{RESULT_DIR}/"
+    "complete_model_evaluation.csv",
+
+    index=False
+)
+
+
+print()
+print("=" * 60)
+print("FINAL MODEL EVALUATION")
+print("=" * 60)
+
+print(
+    summary_df.to_string(
+        index=False
+    )
+)
+
+print()
+
+print(
+    "Saved:",
+    f"{RESULT_DIR}/"
+    "complete_model_evaluation.csv"
+)
+
+============================================================
+FILE: src/context/context_features.py
+============================================================
+import numpy as np
+import pandas as pd
+
+
+CONTEXT_FEATURES = [
+    "behavioral_score",
+    "device_trust",
+    "temporal_anomaly",
+    "geographic_anomaly",
+    "connection_frequency",
+    "recent_attack_count",
+    "failed_connection_rate",
+    "session_risk",
+    "protocol_deviation",
+    "service_deviation",
+]
+
+
+def generate_context_features(df):
+    """
+    Generate reconstructed context-aware features.
+
+    These features represent the contextual layer of the
+    Context-Aware Adaptive Firewall.
+    """
+
+    context = pd.DataFrame(index=df.index)
+
+    # ---------------------------------------------------------
+    # 1. Behavioral score
+    # ---------------------------------------------------------
+    context["behavioral_score"] = (
+        df["count"] / (df["count"].max() + 1e-8)
+    ).clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 2. Device trust
+    # ---------------------------------------------------------
+    context["device_trust"] = np.where(
+        df["is_guest_login"] == 1,
+        0.3,
+        0.8
+    )
+
+    # ---------------------------------------------------------
+    # 3. Temporal anomaly
+    # ---------------------------------------------------------
+    context["temporal_anomaly"] = (
+        df["duration"] / (df["duration"].max() + 1e-8)
+    ).clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 4. Geographic anomaly
+    # ---------------------------------------------------------
+    # NSL-KDD does not contain geographic information.
+    # Therefore this is a reconstructed contextual indicator.
+    context["geographic_anomaly"] = np.where(
+        df["is_guest_login"] == 1,
+        0.7,
+        0.1
+    )
+
+    # ---------------------------------------------------------
+    # 5. Connection frequency
+    # ---------------------------------------------------------
+    context["connection_frequency"] = (
+        df["srv_count"] / (df["srv_count"].max() + 1e-8)
+    ).clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 6. Recent attack count
+    # ---------------------------------------------------------
+    context["recent_attack_count"] = (
+        df["serror_rate"] +
+        df["rerror_rate"]
+    ) / 2.0
+
+    context["recent_attack_count"] = context[
+        "recent_attack_count"
+    ].clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 7. Failed connection rate
+    # ---------------------------------------------------------
+    context["failed_connection_rate"] = (
+        df["serror_rate"] +
+        df["srv_serror_rate"] +
+        df["rerror_rate"] +
+        df["srv_rerror_rate"]
+    ) / 4.0
+
+    context["failed_connection_rate"] = context[
+        "failed_connection_rate"
+    ].clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 8. Session risk
+    # ---------------------------------------------------------
+    context["session_risk"] = (
+        context["behavioral_score"] * 0.5
+        + context["failed_connection_rate"] * 0.5
+    ).clip(0, 1)
+
+    # ---------------------------------------------------------
+    # 9. Protocol deviation
+    # ---------------------------------------------------------
+    context["protocol_deviation"] = np.where(
+        df["logged_in"] == 1,
+        0.1,
+        0.5
+    )
+
+    # ---------------------------------------------------------
+    # 10. Service deviation
+    # ---------------------------------------------------------
+    context["service_deviation"] = np.where(
+        df["diff_srv_rate"] > 0.5,
+        0.8,
+        0.1
+    )
+
+    return context[CONTEXT_FEATURES]
+
+
+if __name__ == "__main__":
+
+    print("Loading NSL-KDD test data...")
+
+    feature_names = [
+        "duration",
+        "protocol_type",
+        "service",
+        "flag",
+        "src_bytes",
+        "dst_bytes",
+        "land",
+        "wrong_fragment",
+        "urgent",
+        "hot",
+        "num_failed_logins",
+        "logged_in",
+        "num_compromised",
+        "root_shell",
+        "su_attempted",
+        "num_root",
+        "num_file_creations",
+        "num_shells",
+        "num_access_files",
+        "num_outbound_cmds",
+        "is_host_login",
+        "is_guest_login",
+        "count",
+        "srv_count",
+        "serror_rate",
+        "srv_serror_rate",
+        "rerror_rate",
+        "srv_rerror_rate",
+        "same_srv_rate",
+        "diff_srv_rate",
+        "srv_diff_host_rate",
+        "dst_host_count",
+        "dst_host_srv_count",
+        "dst_host_same_srv_rate",
+        "dst_host_diff_srv_rate",
+        "dst_host_same_src_port_rate",
+        "dst_host_srv_diff_host_rate",
+        "dst_host_serror_rate",
+        "dst_host_srv_serror_rate",
+        "dst_host_rerror_rate",
+        "dst_host_srv_rerror_rate",
+    ]
+
+    columns = feature_names + ["attack_type", "difficulty"]
+
+    train_path = "data/raw/KDDTrain+.txt"
+    test_path = "data/raw/KDDTest+.txt"
+
+    train_df = pd.read_csv(
+        train_path,
+        header=None,
+        names=columns
+    )
+
+    test_df = pd.read_csv(
+        test_path,
+        header=None,
+        names=columns
+    )
+
+    print("Generating context features...")
+
+    train_context = generate_context_features(train_df)
+    test_context = generate_context_features(test_df)
+
+    print()
+    print("Context feature list:")
+    print(CONTEXT_FEATURES)
+
+    print()
+    print("Training context shape:", train_context.shape)
+    print("Testing context shape:", test_context.shape)
+
+    print()
+    print("Training context statistics:")
+    print(train_context.describe())
+
+    train_context.to_csv(
+        "results/context/train_context_features.csv",
+        index=False
+    )
+
+    test_context.to_csv(
+        "results/context/test_context_features.csv",
+        index=False
+    )
+
+    print()
+    print("Context features saved successfully.")
+
+============================================================
+FILE: src/context/generate_predictions.py
+============================================================
+import numpy as np
+import tensorflow as tf
+
+
+MODEL_PATH = "models/dnn/dnn_model.keras"
+X_TEST_PATH = "data/processed/X_test.npy"
+OUTPUT_PATH = "results/context/dnn_probabilities.npy"
+
+
+print("Loading test data...")
+
+X_test = np.load(X_TEST_PATH)
+
+print("Test shape:", X_test.shape)
+
+print("Loading trained DNN...")
+
+model = tf.keras.models.load_model(MODEL_PATH)
+
+print("Generating predictions...")
+
+probabilities = model.predict(
+    X_test,
+    batch_size=512,
+    verbose=1
+).reshape(-1)
+
+np.save(
+    OUTPUT_PATH,
+    probabilities
+)
+
+print()
+print("Prediction generation completed.")
+print("Number of predictions:", len(probabilities))
+print("Minimum probability:", probabilities.min())
+print("Maximum probability:", probabilities.max())
+print("Mean probability:", probabilities.mean())
+print()
+print("Saved:", OUTPUT_PATH)
+
+============================================================
+FILE: src/context/risk_engine.py
+============================================================
+import pandas as pd
+import numpy as np
+
+
+def calculate_context_risk(context_df, ml_probability):
+    """
+    Combine ML attack probability with contextual risk.
+
+    Returns a risk score between 0 and 1.
+    """
+
+    context_score = (
+        context_df["behavioral_score"] * 0.15
+        + context_df["device_trust"].rsub(1) * 0.10
+        + context_df["temporal_anomaly"] * 0.10
+        + context_df["geographic_anomaly"] * 0.10
+        + context_df["connection_frequency"] * 0.10
+        + context_df["recent_attack_count"] * 0.10
+        + context_df["failed_connection_rate"] * 0.10
+        + context_df["session_risk"] * 0.10
+        + context_df["protocol_deviation"] * 0.075
+        + context_df["service_deviation"] * 0.075
+    )
+
+    risk_score = (
+        0.70 * ml_probability
+        + 0.30 * context_score
+    )
+
+    return np.clip(risk_score, 0, 1)
+
+
+def classify_severity(risk_score):
+
+    if risk_score < 0.60:
+        return "INFO"
+
+    elif risk_score < 0.70:
+        return "WARNING"
+
+    elif risk_score <= 0.85:
+        return "HIGH"
+
+    else:
+        return "CRITICAL"
+
+
+def firewall_action(risk_score):
+
+    if risk_score < 0.60:
+        return "ALLOW"
+
+    elif risk_score < 0.70:
+        return "MONITOR"
+
+    else:
+        return "BLOCK"
+
+
+def evaluate_context(context_path, probability_path):
+
+    context_df = pd.read_csv(context_path)
+    probabilities = np.load(probability_path)
+
+    if len(context_df) != len(probabilities):
+        raise ValueError(
+            "Context data and ML probabilities have different lengths."
+        )
+
+    result = context_df.copy()
+
+    result["ml_probability"] = probabilities
+
+    result["risk_score"] = calculate_context_risk(
+        context_df,
+        probabilities
+    )
+
+    result["severity"] = result["risk_score"].apply(
+        classify_severity
+    )
+
+    result["action"] = result["risk_score"].apply(
+        firewall_action
+    )
+
+    return result
+
+
+if __name__ == "__main__":
+
+    print("Context-aware risk engine loaded successfully.")
+
+============================================================
+FILE: src/firewall/adaptive_firewall.py
+============================================================
+import os
+import json
+import time
+import pandas as pd
+from datetime import datetime, timedelta
+
+
+INPUT_FILE = "results/context/context_aware_results.csv"
+
+RULE_FILE = "results/firewall/firewall_rules.json"
+
+LOG_FILE = "logs/firewall/firewall_events.jsonl"
+
+BLOCK_DURATION_MINUTES = 30
+
+
+def ensure_directories():
+    os.makedirs("results/firewall", exist_ok=True)
+    os.makedirs("logs/firewall", exist_ok=True)
+
+
+def generate_rule_id(index):
+    return f"RULE-{index:06d}"
+
+
+def create_firewall_rule(row, index):
+
+    action = row["action"]
+    severity = row["severity"]
+    risk_score = float(row["risk_score"])
+
+    timestamp = datetime.now()
+
+    if action == "BLOCK":
+        expiry = timestamp + timedelta(
+            minutes=BLOCK_DURATION_MINUTES
+        )
+    else:
+        expiry = None
+
+    rule = {
+        "rule_id": generate_rule_id(index),
+        "timestamp": timestamp.isoformat(),
+        "action": action,
+        "severity": severity,
+        "risk_score": round(risk_score, 6),
+        "ml_probability": round(
+            float(row["ml_probability"]),
+            6
+        ),
+        "expiry": (
+            expiry.isoformat()
+            if expiry is not None
+            else None
+        ),
+        "status": "ACTIVE",
+    }
+
+    return rule
+
+
+def write_event_log(rule):
+
+    with open(LOG_FILE, "a") as file:
+
+        file.write(
+            json.dumps(rule) + "\n"
+        )
+
+
+def run_firewall_engine():
+
+    ensure_directories()
+
+    print("Loading context-aware results...")
+
+    df = pd.read_csv(INPUT_FILE)
+
+    print("Number of network events:", len(df))
+
+    rules = []
+
+    print()
+    print("Generating adaptive firewall decisions...")
+    print()
+
+    for index, row in df.iterrows():
+
+        rule = create_firewall_rule(
+            row,
+            index + 1
+        )
+
+        rules.append(rule)
+
+        write_event_log(rule)
+
+    with open(RULE_FILE, "w") as file:
+
+        json.dump(
+            rules,
+            file,
+            indent=4
+        )
+
+    print("Firewall simulation completed.")
+    print()
+
+    print("Decision distribution:")
+    print(
+        df["action"].value_counts()
+    )
+
+    print()
+    print("Severity distribution:")
+    print(
+        df["severity"].value_counts()
+    )
+
+    print()
+    print("Generated rules:", len(rules))
+
+    print()
+    print("Saved:")
+    print(RULE_FILE)
+    print(LOG_FILE)
+
+
+if __name__ == "__main__":
+
+    run_firewall_engine()
+
+============================================================
+FILE: src/firewall/firewall_report.py
+============================================================
+import pandas as pd
+
+
+INPUT_FILE = "results/context/context_aware_results.csv"
+
+OUTPUT_FILE = "results/firewall/firewall_summary.csv"
+
+
+def generate_report():
+
+    df = pd.read_csv(INPUT_FILE)
+
+    summary = (
+        df.groupby(
+            ["severity", "action"]
+        )
+        .size()
+        .reset_index(
+            name="event_count"
+        )
+    )
+
+    summary.to_csv(
+        OUTPUT_FILE,
+        index=False
+    )
+
+    print()
+    print("Firewall Summary")
+    print("=" * 60)
+
+    print(summary.to_string(index=False))
+
+    print()
+    print("Total events:", len(df))
+
+    print(
+        "Blocked events:",
+        (df["action"] == "BLOCK").sum()
+    )
+
+    print(
+        "Monitored events:",
+        (df["action"] == "MONITOR").sum()
+    )
+
+    print(
+        "Allowed events:",
+        (df["action"] == "ALLOW").sum()
+    )
+
+    print()
+    print("Average risk:",
+          round(df["risk_score"].mean(), 4))
+
+    print(
+        "Maximum risk:",
+        round(df["risk_score"].max(), 4)
+    )
+
+    print()
+    print("Saved:", OUTPUT_FILE)
+
+
+if __name__ == "__main__":
+    generate_report()
+
+============================================================
+FILE: src/firewall/firewall_plots.py
+============================================================
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+INPUT_FILE = "results/context/context_aware_results.csv"
+
+OUTPUT_DIR = "plots/context"
+
+
+def main():
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    df = pd.read_csv(INPUT_FILE)
+
+    # ---------------------------------------------------------
+    # Plot 1: Firewall actions
+    # ---------------------------------------------------------
+
+    action_counts = df["action"].value_counts()
+
+    plt.figure(figsize=(8, 5))
+
+    action_counts.plot(kind="bar")
+
+    plt.title("Adaptive Firewall Decisions")
+
+    plt.xlabel("Firewall Action")
+
+    plt.ylabel("Number of Events")
+
+    plt.tight_layout()
+
+    plt.savefig(
+        f"{OUTPUT_DIR}/firewall_actions.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    # ---------------------------------------------------------
+    # Plot 2: Severity distribution
+    # ---------------------------------------------------------
+
+    severity_counts = df["severity"].value_counts()
+
+    plt.figure(figsize=(8, 5))
+
+    severity_counts.plot(kind="bar")
+
+    plt.title("Risk Severity Distribution")
+
+    plt.xlabel("Severity")
+
+    plt.ylabel("Number of Events")
+
+    plt.tight_layout()
+
+    plt.savefig(
+        f"{OUTPUT_DIR}/severity_distribution.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    # ---------------------------------------------------------
+    # Plot 3: Risk score distribution
+    # ---------------------------------------------------------
+
+    plt.figure(figsize=(8, 5))
+
+    plt.hist(
+        df["risk_score"],
+        bins=30
+    )
+
+    plt.title("Context-Aware Risk Score Distribution")
+
+    plt.xlabel("Risk Score")
+
+    plt.ylabel("Number of Events")
+
+    plt.tight_layout()
+
+    plt.savefig(
+        f"{OUTPUT_DIR}/risk_distribution.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    # ---------------------------------------------------------
+    # Plot 4: ML probability vs final risk
+    # ---------------------------------------------------------
+
+    plt.figure(figsize=(8, 5))
+
+    plt.scatter(
+        df["ml_probability"],
+        df["risk_score"],
+        alpha=0.3
+    )
+
+    plt.title(
+        "ML Probability vs Context-Aware Risk"
+    )
+
+    plt.xlabel("ML Attack Probability")
+
+    plt.ylabel("Final Risk Score")
+
+    plt.tight_layout()
+
+    plt.savefig(
+        f"{OUTPUT_DIR}/ml_vs_context_risk.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    print("Firewall plots generated successfully.")
+
+
+if __name__ == "__main__":
+    main()
+
+============================================================
+FILE: src/firewall/demo.py
+============================================================
+import pandas as pd
+
+
+INPUT_FILE = "results/context/context_aware_results.csv"
+
+
+def show_event(index):
+
+    df = pd.read_csv(INPUT_FILE)
+
+    row = df.iloc[index]
+
+    print()
+    print("=" * 65)
+    print("CONTEXT-AWARE ADAPTIVE FIREWALL")
+    print("=" * 65)
+
+    print()
+
+    print("Event:", index + 1)
+
+    print(
+        "ML attack probability:",
+        round(row["ml_probability"], 4)
+    )
+
+    print(
+        "Behavioral score:",
+        round(row["behavioral_score"], 4)
+    )
+
+    print(
+        "Device trust:",
+        round(row["device_trust"], 4)
+    )
+
+    print(
+        "Temporal anomaly:",
+        round(row["temporal_anomaly"], 4)
+    )
+
+    print(
+        "Geographic anomaly:",
+        round(row["geographic_anomaly"], 4)
+    )
+
+    print()
+
+    print(
+        "FINAL RISK:",
+        round(row["risk_score"], 4)
+    )
+
+    print(
+        "SEVERITY:",
+        row["severity"]
+    )
+
+    print(
+        "FIREWALL ACTION:",
+        row["action"]
+    )
+
+    print()
+
+    print("=" * 65)
+
+
+if __name__ == "__main__":
+
+    df = pd.read_csv(INPUT_FILE)
+
+    # Demonstrate the highest-risk event
+    index = df["risk_score"].idxmax()
+
+    show_event(index)

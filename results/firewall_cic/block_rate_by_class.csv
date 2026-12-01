@@ -1,0 +1,31 @@
+Split,Class,Flows,A. Per-flow,B. Adaptive,C. Adaptive + FP controls
+validation,Benign,2400,0.04666666666666667,0.10791666666666666,0.04625
+validation,Bot,2400,1.0,1.0,1.0
+validation,Brute Force -Web,68,0.9705882352941176,1.0,1.0
+validation,Brute Force -XSS,28,1.0,1.0,0.9642857142857143
+validation,DDOS attack-HOIC,2400,1.0,1.0,1.0
+validation,DDOS attack-LOIC-UDP,208,1.0,1.0,1.0
+validation,DDoS attacks-LOIC-HTTP,2400,0.9975,1.0,1.0
+validation,DoS attacks-GoldenEye,2400,1.0,1.0,1.0
+validation,DoS attacks-Hulk,2400,1.0,1.0,1.0
+validation,DoS attacks-SlowHTTPTest,7,1.0,1.0,1.0
+validation,DoS attacks-Slowloris,1189,1.0,1.0,1.0
+validation,FTP-BruteForce,6,1.0,1.0,1.0
+validation,Infilteration,2400,0.20625,0.9470833333333334,0.9275
+validation,SQL Injection,10,1.0,1.0,1.0
+validation,SSH-Bruteforce,2400,1.0,1.0,1.0
+test,Benign,4000,0.0465,0.1185,0.04875
+test,Bot,4000,0.9995,1.0,1.0
+test,Brute Force -Web,114,0.9298245614035088,1.0,1.0
+test,Brute Force -XSS,46,1.0,1.0,0.9782608695652174
+test,DDOS attack-HOIC,4000,1.0,1.0,1.0
+test,DDOS attack-LOIC-UDP,346,1.0,1.0,1.0
+test,DDoS attacks-LOIC-HTTP,4000,0.9975,1.0,1.0
+test,DoS attacks-GoldenEye,4000,1.0,1.0,1.0
+test,DoS attacks-Hulk,4000,1.0,1.0,1.0
+test,DoS attacks-SlowHTTPTest,11,1.0,1.0,1.0
+test,DoS attacks-Slowloris,1982,1.0,1.0,1.0
+test,FTP-BruteForce,10,1.0,1.0,1.0
+test,Infilteration,4000,0.213,0.944,0.93925
+test,SQL Injection,17,1.0,1.0,1.0
+test,SSH-Bruteforce,4000,1.0,1.0,1.0

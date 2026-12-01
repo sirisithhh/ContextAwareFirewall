@@ -1,0 +1,425 @@
+rule_id,ip,action,created,expires,reason,risk,hits
+FW-000001,203.0.113.172,BLOCK,1.9,61.9,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,5
+FW-000002,203.0.113.3,QUARANTINE,2.5,,repeat offender,0.95,144
+FW-000003,203.0.113.157,BLOCK,3.45,63.45,risk 1.00 >= tightened(1 strikes) threshold 0.74,0.9998,6
+FW-000004,203.0.113.184,BLOCK,4.1,64.1,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,3
+FW-000005,203.0.113.174,BLOCK,4.75,64.75,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,6
+FW-000006,203.0.113.126,QUARANTINE,5.2,,repeat offender,0.98,151
+FW-000007,203.0.113.124,QUARANTINE,5.45,,repeat offender,0.98,142
+FW-000008,203.0.113.207,QUARANTINE,6.8,,repeat offender,0.8829,112
+FW-000009,203.0.113.165,BLOCK,7.0,67.0,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,8
+FW-000010,203.0.113.166,BLOCK,7.8,67.8,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,7
+FW-000011,203.0.113.37,QUARANTINE,7.95,,repeat offender,0.97,154
+FW-000012,203.0.113.25,QUARANTINE,8.0,,repeat offender,0.95,146
+FW-000013,203.0.113.27,QUARANTINE,8.2,,repeat offender,0.95,143
+FW-000014,203.0.113.130,QUARANTINE,8.45,,repeat offender,0.98,163
+FW-000015,203.0.113.139,BLOCK,8.85,68.85,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000016,203.0.113.74,QUARANTINE,9.05,,repeat offender,0.94,139
+FW-000017,203.0.113.121,QUARANTINE,9.25,,repeat offender,0.98,145
+FW-000018,203.0.113.156,BLOCK,9.4,69.4,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,6
+FW-000019,203.0.113.176,BLOCK,9.45,69.45,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000020,203.0.113.21,QUARANTINE,10.05,,repeat offender,0.95,142
+FW-000021,203.0.113.168,BLOCK,10.35,70.35,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,7
+FW-000022,203.0.113.30,QUARANTINE,10.6,,repeat offender,0.97,138
+FW-000023,203.0.113.70,QUARANTINE,11.0,,repeat offender,0.94,157
+FW-000024,203.0.113.136,BLOCK,11.2,71.2,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000025,203.0.113.140,BLOCK,11.25,71.25,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000026,203.0.113.196,QUARANTINE,11.7,,repeat offender,0.96,144
+FW-000027,203.0.113.203,QUARANTINE,12.05,,repeat offender,0.96,172
+FW-000028,203.0.113.185,BLOCK,12.25,72.25,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000029,203.0.113.177,BLOCK,12.8,72.8,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,6
+FW-000030,203.0.113.180,BLOCK,12.95,72.95,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,8
+FW-000031,203.0.113.191,QUARANTINE,13.05,,repeat offender,0.96,124
+FW-000032,203.0.113.34,QUARANTINE,13.65,,repeat offender,0.97,134
+FW-000033,203.0.113.190,QUARANTINE,13.7,,repeat offender,0.96,134
+FW-000034,203.0.113.158,BLOCK,13.9,73.9,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000035,203.0.113.148,BLOCK,13.95,73.95,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,6
+FW-000036,203.0.113.99,BLOCK,14.15,44.15,risk 0.91 >= base threshold 0.79,0.9084,1
+FW-000037,203.0.113.170,BLOCK,14.2,74.2,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000038,203.0.113.204,BLOCK,14.75,74.75,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.9898,5
+FW-000039,203.0.113.23,QUARANTINE,15.0,,repeat offender,0.95,159
+FW-000040,203.0.113.52,QUARANTINE,15.15,,repeat offender,0.97,132
+FW-000041,203.0.113.145,BLOCK,15.5,75.5,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,1
+FW-000042,203.0.113.153,BLOCK,15.55,75.55,risk 1.00 >= tightened(1 strikes) threshold 0.74,0.9999,1
+FW-000043,203.0.113.188,BLOCK,16.0,76.0,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000044,203.0.113.58,QUARANTINE,16.15,,repeat offender,0.94,154
+FW-000045,203.0.113.36,QUARANTINE,16.65,,repeat offender,0.97,149
+FW-000046,203.0.113.54,QUARANTINE,16.7,,repeat offender,0.97,159
+FW-000047,203.0.113.181,BLOCK,17.35,77.35,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000048,203.0.113.68,QUARANTINE,17.55,,repeat offender,0.94,147
+FW-000049,203.0.113.183,BLOCK,17.7,77.7,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,5
+FW-000050,203.0.113.39,QUARANTINE,17.8,,repeat offender,0.97,148
+FW-000051,203.0.113.201,QUARANTINE,17.95,,repeat offender,0.96,150
+FW-000052,203.0.113.84,BLOCK,18.1,48.1,risk 0.80 >= base threshold 0.79,0.7952,2
+FW-000053,203.0.113.182,BLOCK,18.15,78.15,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,13
+FW-000054,203.0.113.146,BLOCK,18.55,78.55,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000055,203.0.113.122,QUARANTINE,18.75,,repeat offender,0.98,135
+FW-000056,203.0.113.53,QUARANTINE,18.85,,repeat offender,0.97,139
+FW-000057,203.0.113.71,QUARANTINE,19.1,,repeat offender,0.94,147
+FW-000058,203.0.113.42,QUARANTINE,19.15,,repeat offender,0.97,158
+FW-000059,203.0.113.18,QUARANTINE,19.25,,repeat offender,0.95,157
+FW-000060,203.0.113.167,BLOCK,19.8,79.8,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,3
+FW-000061,203.0.113.161,BLOCK,19.85,79.85,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000062,203.0.113.67,QUARANTINE,19.95,,repeat offender,0.94,135
+FW-000063,203.0.113.76,QUARANTINE,20.05,,repeat offender,0.94,140
+FW-000064,203.0.113.194,QUARANTINE,20.2,,repeat offender,0.96,142
+FW-000065,203.0.113.40,QUARANTINE,20.3,,repeat offender,0.97,137
+FW-000066,203.0.113.115,QUARANTINE,20.35,,repeat offender,0.98,164
+FW-000067,203.0.113.152,BLOCK,20.55,80.55,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,2
+FW-000068,203.0.113.12,QUARANTINE,20.75,,repeat offender,0.95,138
+FW-000069,203.0.113.120,QUARANTINE,20.85,,repeat offender,0.98,158
+FW-000070,203.0.113.61,QUARANTINE,21.25,,repeat offender,0.94,156
+FW-000071,203.0.113.106,BLOCK,22.05,52.05,risk 0.87 >= base threshold 0.79,0.875,4
+FW-000072,203.0.113.151,BLOCK,22.2,82.2,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000073,203.0.113.5,QUARANTINE,22.25,,repeat offender,0.95,143
+FW-000074,203.0.113.15,QUARANTINE,22.4,,repeat offender,0.95,147
+FW-000075,203.0.113.9,QUARANTINE,22.85,,repeat offender,0.95,175
+FW-000076,203.0.113.137,BLOCK,23.15,83.15,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000077,203.0.113.142,BLOCK,23.35,83.35,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000078,203.0.113.7,QUARANTINE,23.45,,repeat offender,0.95,151
+FW-000079,203.0.113.147,BLOCK,23.65,83.65,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000080,203.0.113.62,QUARANTINE,23.7,,repeat offender,0.94,129
+FW-000081,203.0.113.29,QUARANTINE,23.75,,repeat offender,0.97,146
+FW-000082,203.0.113.57,QUARANTINE,24.1,,repeat offender,0.94,141
+FW-000083,203.0.113.131,QUARANTINE,24.4,,repeat offender,0.98,131
+FW-000084,203.0.113.103,BLOCK,24.5,54.5,risk 0.88 >= base threshold 0.79,0.8845,3
+FW-000085,203.0.113.135,QUARANTINE,24.65,,repeat offender,0.98,139
+FW-000086,203.0.113.179,BLOCK,24.9,84.9,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,3
+FW-000087,203.0.113.171,BLOCK,25.3,85.3,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.9899,6
+FW-000088,203.0.113.78,QUARANTINE,25.45,,repeat offender,0.94,135
+FW-000089,203.0.113.89,RATE_LIMIT,25.85,55.85,sustained elevated risk from host,0.7022,0
+FW-000090,203.0.113.149,BLOCK,26.3,86.3,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,3
+FW-000091,203.0.113.128,QUARANTINE,26.4,,repeat offender,0.98,148
+FW-000092,203.0.113.48,QUARANTINE,26.9,,repeat offender,0.97,141
+FW-000093,203.0.113.90,BLOCK,26.95,56.95,risk 0.81 >= base threshold 0.79,0.8118,2
+FW-000094,203.0.113.197,QUARANTINE,27.05,,repeat offender,0.96,134
+FW-000095,203.0.113.50,QUARANTINE,27.15,,repeat offender,0.97,148
+FW-000096,203.0.113.41,QUARANTINE,27.2,,repeat offender,0.97,158
+FW-000097,203.0.113.150,BLOCK,27.45,87.45,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,5
+FW-000098,203.0.113.113,QUARANTINE,27.7,,repeat offender,0.98,147
+FW-000099,203.0.113.109,QUARANTINE,27.8,,repeat offender,0.98,142
+FW-000100,203.0.113.51,QUARANTINE,28.05,,repeat offender,0.97,139
+FW-000101,203.0.113.200,QUARANTINE,28.35,,repeat offender,0.9592,154
+FW-000102,203.0.113.31,QUARANTINE,28.55,,repeat offender,0.97,159
+FW-000103,203.0.113.134,QUARANTINE,28.6,,repeat offender,0.98,139
+FW-000104,203.0.113.175,BLOCK,29.8,89.8,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000105,203.0.113.19,QUARANTINE,29.9,,repeat offender,0.95,162
+FW-000106,203.0.113.193,QUARANTINE,30.3,,repeat offender,0.96,135
+FW-000107,203.0.113.125,QUARANTINE,30.35,,repeat offender,0.98,164
+FW-000108,203.0.113.112,QUARANTINE,30.55,,repeat offender,0.98,140
+FW-000109,203.0.113.72,QUARANTINE,31.1,,repeat offender,0.94,159
+FW-000110,203.0.113.26,QUARANTINE,31.65,,repeat offender,0.95,144
+FW-000111,203.0.113.10,QUARANTINE,32.0,,repeat offender,0.95,141
+FW-000112,203.0.113.49,QUARANTINE,32.05,,repeat offender,0.97,136
+FW-000113,203.0.113.155,BLOCK,32.8,92.8,risk 1.00 >= tightened(1 strikes) threshold 0.74,0.9999,7
+FW-000114,203.0.113.77,QUARANTINE,32.85,,repeat offender,0.94,143
+FW-000115,203.0.113.66,QUARANTINE,32.9,,repeat offender,0.94,147
+FW-000116,203.0.113.143,BLOCK,32.95,92.95,risk 1.00 >= tightened(1 strikes) threshold 0.74,0.9998,5
+FW-000117,203.0.113.1,QUARANTINE,33.2,,repeat offender,0.95,134
+FW-000118,203.0.113.63,QUARANTINE,33.25,,repeat offender,0.94,148
+FW-000119,203.0.113.205,BLOCK,33.5,93.5,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.9898,3
+FW-000120,203.0.113.138,BLOCK,33.55,93.55,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,4
+FW-000121,203.0.113.38,QUARANTINE,33.6,,repeat offender,0.97,161
+FW-000122,203.0.113.81,QUARANTINE,33.65,,repeat offender,0.94,138
+FW-000123,203.0.113.2,QUARANTINE,33.7,,repeat offender,0.95,139
+FW-000124,203.0.113.162,BLOCK,34.15,94.15,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,10
+FW-000125,203.0.113.133,QUARANTINE,34.45,,repeat offender,0.98,146
+FW-000126,203.0.113.163,BLOCK,34.8,94.8,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,7
+FW-000127,203.0.113.22,QUARANTINE,35.25,,repeat offender,0.95,172
+FW-000128,203.0.113.169,BLOCK,35.5,95.5,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000129,203.0.113.202,QUARANTINE,35.75,,repeat offender,0.9596,151
+FW-000130,203.0.113.4,QUARANTINE,36.1,,repeat offender,0.95,128
+FW-000131,203.0.113.75,QUARANTINE,36.35,,repeat offender,0.9309,157
+FW-000132,203.0.113.104,BLOCK,36.45,66.45,risk 0.81 >= base threshold 0.79,0.8103,3
+FW-000133,203.0.113.59,QUARANTINE,36.55,,repeat offender,0.94,142
+FW-000134,203.0.113.164,BLOCK,37.25,97.25,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,7
+FW-000135,203.0.113.16,QUARANTINE,38.4,,repeat offender,0.95,155
+FW-000136,203.0.113.46,QUARANTINE,38.85,,repeat offender,0.97,142
+FW-000137,203.0.113.35,QUARANTINE,39.3,,repeat offender,0.97,147
+FW-000138,203.0.113.45,QUARANTINE,39.6,,repeat offender,0.97,135
+FW-000139,203.0.113.144,BLOCK,40.0,100.0,risk 1.00 >= tightened(1 strikes) threshold 0.74,0.9999,6
+FW-000140,203.0.113.43,QUARANTINE,40.4,,repeat offender,0.97,158
+FW-000141,203.0.113.73,QUARANTINE,40.5,,repeat offender,0.94,174
+FW-000142,203.0.113.123,QUARANTINE,40.55,,repeat offender,0.98,144
+FW-000143,203.0.113.69,QUARANTINE,41.05,,repeat offender,0.94,136
+FW-000144,203.0.113.8,QUARANTINE,41.75,,repeat offender,0.95,119
+FW-000145,203.0.113.206,BLOCK,42.0,102.0,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.9898,2
+FW-000146,203.0.113.14,QUARANTINE,42.1,,repeat offender,0.95,138
+FW-000147,203.0.113.116,QUARANTINE,42.5,,repeat offender,0.98,157
+FW-000148,203.0.113.97,BLOCK,42.55,72.55,risk 0.91 >= base threshold 0.79,0.9056,3
+FW-000149,203.0.113.160,BLOCK,42.95,102.95,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,6
+FW-000150,203.0.113.20,QUARANTINE,43.15,,repeat offender,0.95,160
+FW-000151,203.0.113.11,QUARANTINE,43.3,,repeat offender,0.95,122
+FW-000152,203.0.113.64,BLOCK,43.7,103.7,risk 0.94 >= tightened(1 strikes) threshold 0.74,0.94,4
+FW-000153,203.0.113.127,QUARANTINE,44.65,,repeat offender,0.98,127
+FW-000154,203.0.113.33,QUARANTINE,44.7,,repeat offender,0.97,140
+FW-000155,203.0.113.117,QUARANTINE,45.85,,repeat offender,0.98,150
+FW-000156,203.0.113.13,QUARANTINE,46.15,,repeat offender,0.95,138
+FW-000157,203.0.113.141,QUARANTINE,46.65,,repeat offender,1.0,148
+FW-000158,203.0.113.159,BLOCK,46.95,106.95,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,8
+FW-000159,203.0.113.95,RATE_LIMIT,48.35,78.35,sustained elevated risk from host,0.6476,0
+FW-000160,203.0.113.178,BLOCK,49.2,109.2,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,1
+FW-000161,203.0.113.55,QUARANTINE,49.25,,repeat offender,0.9291,166
+FW-000162,203.0.113.132,QUARANTINE,51.4,,repeat offender,0.98,145
+FW-000163,203.0.113.189,BLOCK,51.45,111.45,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,2
+FW-000164,203.0.113.111,QUARANTINE,51.85,,repeat offender,0.98,168
+FW-000165,203.0.113.6,QUARANTINE,51.9,,repeat offender,0.95,158
+FW-000166,203.0.113.173,BLOCK,52.35,112.35,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,4
+FW-000167,203.0.113.84,BLOCK,52.55,112.55,risk 0.80 >= tightened(1 strikes) threshold 0.74,0.799,4
+FW-000168,203.0.113.47,QUARANTINE,52.75,,repeat offender,0.97,131
+FW-000169,203.0.113.99,BLOCK,52.8,112.8,risk 0.93 >= tightened(1 strikes) threshold 0.74,0.9273,5
+FW-000170,203.0.113.195,QUARANTINE,53.1,,repeat offender,0.96,108
+FW-000171,203.0.113.119,QUARANTINE,53.2,,repeat offender,0.98,123
+FW-000172,203.0.113.24,QUARANTINE,54.65,,repeat offender,0.95,128
+FW-000173,203.0.113.106,RATE_LIMIT,56.05,86.05,sustained elevated risk from host,0.6044,0
+FW-000174,203.0.113.95,BLOCK,56.15,86.15,4 suspicious flows in 120s -> escalated,0.6153,3
+FW-000175,203.0.113.110,QUARANTINE,56.35,,repeat offender,0.98,160
+FW-000176,203.0.113.118,QUARANTINE,56.85,,repeat offender,0.98,137
+FW-000177,203.0.113.90,BLOCK,57.6,117.6,risk 0.89 >= tightened(1 strikes) threshold 0.74,0.8886,6
+FW-000178,203.0.113.60,QUARANTINE,57.8,,repeat offender,0.94,134
+FW-000179,203.0.113.17,QUARANTINE,57.9,,repeat offender,0.95,148
+FW-000180,203.0.113.106,BLOCK,59.05,119.05,risk 0.88 >= tightened(1 strikes) threshold 0.74,0.8794,4
+FW-000181,203.0.113.80,QUARANTINE,60.05,,repeat offender,0.94,123
+FW-000182,203.0.113.101,BLOCK,60.15,90.15,risk 0.79 >= base threshold 0.79,0.7949,0
+FW-000183,203.0.113.88,QUARANTINE,60.4,,repeat offender,0.9573,151
+FW-000184,203.0.113.154,BLOCK,62.5,122.5,risk 1.00 >= tightened(1 strikes) threshold 0.74,1.0,3
+FW-000185,203.0.113.129,QUARANTINE,62.65,,repeat offender,0.98,158
+FW-000186,203.0.113.114,QUARANTINE,62.95,,repeat offender,0.98,117
+FW-000187,203.0.113.199,QUARANTINE,64.15,,repeat offender,0.96,124
+FW-000188,203.0.113.79,QUARANTINE,64.55,,repeat offender,0.94,136
+FW-000189,203.0.113.172,QUARANTINE,65.0,,repeat offender,0.99,137
+FW-000190,203.0.113.85,BLOCK,66.35,96.35,risk 0.88 >= base threshold 0.79,0.878,3
+FW-000191,203.0.113.28,QUARANTINE,67.2,,repeat offender,0.97,140
+FW-000192,203.0.113.96,BLOCK,67.25,97.25,risk 0.79 >= base threshold 0.79,0.7901,2
+FW-000193,203.0.113.198,QUARANTINE,68.5,,repeat offender,0.96,136
+FW-000194,203.0.113.186,BLOCK,68.7,128.7,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,2
+FW-000195,203.0.113.104,RATE_LIMIT,68.75,98.75,sustained elevated risk from host,0.7221,0
+FW-000196,203.0.113.98,RATE_LIMIT,68.9,98.9,sustained elevated risk from host,0.6712,0
+FW-000197,203.0.113.105,RATE_LIMIT,70.95,100.95,sustained elevated risk from host,0.7253,0
+FW-000198,203.0.113.184,QUARANTINE,71.8,,repeat offender,0.9899,117
+FW-000199,203.0.113.176,QUARANTINE,72.0,,repeat offender,0.99,157
+FW-000200,203.0.113.165,QUARANTINE,72.05,,repeat offender,0.9899,148
+FW-000201,203.0.113.92,BLOCK,73.6,103.6,risk 0.92 >= base threshold 0.79,0.9234,1
+FW-000202,203.0.113.97,BLOCK,74.25,134.25,risk 0.90 >= tightened(1 strikes) threshold 0.74,0.8953,6
+FW-000203,203.0.113.105,RATE_LIMIT,74.3,104.3,sustained elevated risk from host,0.6177,0
+FW-000204,203.0.113.105,BLOCK,74.3,104.3,4 suspicious flows in 120s -> escalated,0.6177,6
+FW-000205,203.0.113.56,QUARANTINE,74.65,,repeat offender,0.9188,134
+FW-000206,203.0.113.139,QUARANTINE,75.35,,repeat offender,1.0,129
+FW-000207,203.0.113.44,QUARANTINE,75.75,,repeat offender,0.97,146
+FW-000208,203.0.113.145,QUARANTINE,75.85,,repeat offender,1.0,145
+FW-000209,203.0.113.177,QUARANTINE,76.7,,repeat offender,0.99,146
+FW-000210,203.0.113.140,QUARANTINE,77.0,,repeat offender,0.9998,168
+FW-000211,203.0.113.170,QUARANTINE,77.4,,repeat offender,0.99,131
+FW-000212,203.0.113.158,QUARANTINE,77.55,,repeat offender,1.0,145
+FW-000213,203.0.113.98,RATE_LIMIT,78.25,108.25,sustained elevated risk from host,0.618,0
+FW-000214,203.0.113.98,BLOCK,78.25,108.25,4 suspicious flows in 120s -> escalated,0.618,1
+FW-000215,203.0.113.204,QUARANTINE,78.3,,repeat offender,0.9898,107
+FW-000216,203.0.113.174,QUARANTINE,78.4,,repeat offender,0.99,143
+FW-000217,203.0.113.104,BLOCK,78.8,138.8,risk 0.80 >= tightened(1 strikes) threshold 0.74,0.797,11
+FW-000218,203.0.113.32,QUARANTINE,79.2,,repeat offender,0.97,157
+FW-000219,203.0.113.89,RATE_LIMIT,79.65,109.65,sustained elevated risk from host,0.6218,0
+FW-000220,203.0.113.185,QUARANTINE,79.95,,repeat offender,0.99,145
+FW-000221,203.0.113.188,QUARANTINE,80.2,,repeat offender,0.99,148
+FW-000222,203.0.113.82,RATE_LIMIT,80.9,110.9,sustained elevated risk from host,0.7168,0
+FW-000223,203.0.113.82,BLOCK,80.9,110.9,4 suspicious flows in 120s -> escalated,0.7168,0
+FW-000224,203.0.113.167,QUARANTINE,81.9,,repeat offender,0.99,156
+FW-000225,203.0.113.100,RATE_LIMIT,82.05,112.05,sustained elevated risk from host,0.6964,0
+FW-000226,203.0.113.161,QUARANTINE,82.25,,repeat offender,0.9999,156
+FW-000227,203.0.113.153,QUARANTINE,82.45,,repeat offender,1.0,128
+FW-000228,203.0.113.192,QUARANTINE,82.65,,repeat offender,0.96,138
+FW-000229,203.0.113.103,BLOCK,83.55,143.55,risk 0.96 >= tightened(1 strikes) threshold 0.74,0.9571,5
+FW-000230,203.0.113.65,QUARANTINE,83.7,,repeat offender,0.94,148
+FW-000231,203.0.113.180,QUARANTINE,83.85,,repeat offender,0.99,130
+FW-000232,203.0.113.156,QUARANTINE,85.0,,repeat offender,1.0,141
+FW-000233,203.0.113.187,BLOCK,85.75,145.75,risk 0.99 >= tightened(1 strikes) threshold 0.74,0.99,2
+FW-000234,203.0.113.100,BLOCK,86.25,116.25,risk 0.80 >= base threshold 0.79,0.7979,4
+FW-000235,203.0.113.142,QUARANTINE,86.35,,repeat offender,1.0,129
+FW-000236,203.0.113.89,RATE_LIMIT,87.65,117.65,sustained elevated risk from host,0.6622,0
+FW-000237,203.0.113.89,BLOCK,87.65,147.65,4 suspicious flows in 120s -> escalated,0.6622,7
+FW-000238,203.0.113.150,QUARANTINE,88.75,,repeat offender,0.9999,132
+FW-000239,203.0.113.179,QUARANTINE,90.35,,repeat offender,0.99,151
+FW-000240,203.0.113.181,QUARANTINE,90.45,,repeat offender,0.99,150
+FW-000241,203.0.113.136,QUARANTINE,92.15,,repeat offender,1.0,139
+FW-000242,203.0.113.137,QUARANTINE,92.5,,repeat offender,1.0,151
+FW-000243,203.0.113.94,BLOCK,92.85,122.85,4 suspicious flows in 120s -> escalated,0.6038,1
+FW-000244,203.0.113.175,QUARANTINE,94.1,,repeat offender,0.99,141
+FW-000245,203.0.113.147,QUARANTINE,94.2,,repeat offender,1.0,137
+FW-000246,203.0.113.93,RATE_LIMIT,94.8,124.8,sustained elevated risk from host,0.7272,0
+FW-000247,203.0.113.183,QUARANTINE,95.0,,repeat offender,0.99,127
+FW-000248,203.0.113.166,QUARANTINE,95.4,,repeat offender,0.99,147
+FW-000249,203.0.113.95,BLOCK,95.95,155.95,risk 0.90 >= tightened(1 strikes) threshold 0.74,0.8981,2
+FW-000250,203.0.113.93,RATE_LIMIT,96.2,126.2,sustained elevated risk from host,0.6224,0
+FW-000251,203.0.113.85,RATE_LIMIT,96.7,126.7,sustained elevated risk from host,0.7351,0
+FW-000252,203.0.113.155,QUARANTINE,97.2,,repeat offender,1.0,143
+FW-000253,203.0.113.164,QUARANTINE,98.35,,repeat offender,0.99,149
+FW-000254,203.0.113.146,QUARANTINE,100.05,,repeat offender,1.0,140
+FW-000255,203.0.113.152,QUARANTINE,100.15,,repeat offender,1.0,139
+FW-000256,203.0.113.102,BLOCK,100.4,130.4,risk 0.97 >= base threshold 0.79,0.9682,1
+FW-000257,203.0.113.148,QUARANTINE,101.7,,repeat offender,1.0,155
+FW-000258,203.0.113.91,BLOCK,101.85,131.85,risk 0.96 >= base threshold 0.79,0.9573,3
+FW-000259,203.0.113.168,QUARANTINE,101.9,,repeat offender,0.99,130
+FW-000260,203.0.113.138,QUARANTINE,102.55,,repeat offender,1.0,125
+FW-000261,203.0.113.205,QUARANTINE,102.85,,repeat offender,0.9898,111
+FW-000262,203.0.113.163,QUARANTINE,103.5,,repeat offender,0.99,168
+FW-000263,203.0.113.144,QUARANTINE,104.55,,repeat offender,0.9999,139
+FW-000264,203.0.113.160,QUARANTINE,104.8,,repeat offender,1.0,149
+FW-000265,203.0.113.151,QUARANTINE,105.6,,repeat offender,1.0,136
+FW-000266,203.0.113.85,BLOCK,105.7,165.7,risk 0.92 >= tightened(1 strikes) threshold 0.74,0.9247,9
+FW-000267,203.0.113.87,BLOCK,105.9,135.9,risk 0.79 >= base threshold 0.79,0.7915,2
+FW-000268,203.0.113.107,BLOCK,106.6,136.6,risk 0.87 >= base threshold 0.79,0.8683,5
+FW-000269,203.0.113.108,BLOCK,108.95,138.95,risk 0.87 >= base threshold 0.79,0.8676,2
+FW-000270,203.0.113.105,RATE_LIMIT,109.5,139.5,sustained elevated risk from host,0.637,0
+FW-000271,203.0.113.149,QUARANTINE,111.5,,repeat offender,1.0,143
+FW-000272,203.0.113.182,QUARANTINE,111.7,,repeat offender,0.99,151
+FW-000273,203.0.113.64,QUARANTINE,111.95,,repeat offender,0.94,159
+FW-000274,203.0.113.157,QUARANTINE,114.15,,repeat offender,1.0,128
+FW-000275,203.0.113.93,BLOCK,114.2,144.2,risk 0.80 >= base threshold 0.79,0.7992,3
+FW-000276,203.0.113.96,BLOCK,115.05,175.05,risk 0.79 >= tightened(1 strikes) threshold 0.74,0.7925,4
+FW-000277,203.0.113.171,QUARANTINE,118.85,,repeat offender,0.99,115
+FW-000278,203.0.113.173,QUARANTINE,119.05,,repeat offender,0.99,140
+FW-000279,203.0.113.105,RATE_LIMIT,119.25,149.25,sustained elevated risk from host,0.6159,0
+FW-000280,203.0.113.206,QUARANTINE,120.15,,repeat offender,0.9898,109
+FW-000281,203.0.113.84,RATE_LIMIT,120.5,150.5,sustained elevated risk from host,0.6396,0
+FW-000282,203.0.113.209,QUARANTINE,122.1,,repeat offender,0.98,15
+FW-000283,203.0.113.169,QUARANTINE,122.85,,repeat offender,0.99,141
+FW-000284,203.0.113.101,BLOCK,124.45,184.45,risk 0.87 >= tightened(1 strikes) threshold 0.74,0.8673,7
+FW-000285,203.0.113.98,RATE_LIMIT,124.55,154.55,sustained elevated risk from host,0.7027,0
+FW-000286,203.0.113.98,RATE_LIMIT,125.4,155.4,sustained elevated risk from host,0.7091,0
+FW-000287,203.0.113.159,QUARANTINE,126.3,,repeat offender,1.0,146
+FW-000288,203.0.113.92,BLOCK,126.95,186.95,risk 0.96 >= tightened(1 strikes) threshold 0.74,0.9637,8
+FW-000289,203.0.113.143,QUARANTINE,127.85,,repeat offender,0.9999,140
+FW-000290,203.0.113.189,QUARANTINE,129.5,,repeat offender,0.99,147
+FW-000291,203.0.113.208,BLOCK,130.55,190.55,risk 0.94 >= tightened(1 strikes) threshold 0.74,0.9398,1
+FW-000292,203.0.113.162,QUARANTINE,130.7,,repeat offender,1.0,144
+FW-000293,203.0.113.100,BLOCK,134.0,194.0,risk 0.76 >= tightened(1 strikes) threshold 0.74,0.7636,3
+FW-000294,203.0.113.82,BLOCK,134.05,194.05,risk 0.79 >= tightened(1 strikes) threshold 0.74,0.793,2
+FW-000295,203.0.113.84,QUARANTINE,137.35,,repeat offender,0.8722,127
+FW-000296,203.0.113.102,BLOCK,138.4,198.4,risk 0.88 >= tightened(1 strikes) threshold 0.74,0.8785,7
+FW-000297,203.0.113.107,BLOCK,139.95,199.95,risk 0.76 >= tightened(1 strikes) threshold 0.74,0.7571,3
+FW-000298,203.0.113.90,RATE_LIMIT,141.95,171.95,sustained elevated risk from host,0.6034,0
+FW-000299,203.0.113.98,RATE_LIMIT,142.7,172.7,sustained elevated risk from host,0.6396,0
+FW-000300,203.0.113.91,RATE_LIMIT,143.9,173.9,sustained elevated risk from host,0.6142,0
+FW-000301,203.0.113.86,BLOCK,148.5,178.5,risk 0.91 >= base threshold 0.79,0.9095,2
+FW-000302,203.0.113.98,BLOCK,148.7,208.7,risk 0.75 >= tightened(1 strikes) threshold 0.74,0.7484,6
+FW-000303,203.0.113.83,BLOCK,148.95,178.95,risk 0.89 >= base threshold 0.79,0.8893,2
+FW-000304,203.0.113.104,QUARANTINE,149.3,,repeat offender,0.7075,129
+FW-000305,203.0.113.97,QUARANTINE,154.95,,repeat offender,0.802,116
+FW-000306,203.0.113.93,BLOCK,155.25,215.25,risk 0.91 >= tightened(1 strikes) threshold 0.74,0.9119,1
+FW-000307,203.0.113.103,RATE_LIMIT,156.7,186.7,sustained elevated risk from host,0.6412,0
+FW-000308,203.0.113.94,BLOCK,157.2,217.2,risk 0.81 >= tightened(1 strikes) threshold 0.74,0.81,4
+FW-000309,203.0.113.91,RATE_LIMIT,158.65,188.65,sustained elevated risk from host,0.608,0
+FW-000310,203.0.113.90,QUARANTINE,159.1,,repeat offender,0.8751,135
+FW-000311,203.0.113.187,QUARANTINE,161.45,,repeat offender,0.99,128
+FW-000312,203.0.113.99,QUARANTINE,162.2,,repeat offender,0.7406,140
+FW-000313,203.0.113.95,RATE_LIMIT,162.3,192.3,sustained elevated risk from host,0.6353,0
+FW-000314,203.0.113.154,QUARANTINE,162.6,,repeat offender,1.0,136
+FW-000315,203.0.113.108,RATE_LIMIT,163.05,193.05,sustained elevated risk from host,0.6182,0
+FW-000316,203.0.113.91,RATE_LIMIT,166.2,196.2,sustained elevated risk from host,0.6605,0
+FW-000317,203.0.113.91,BLOCK,166.2,226.2,4 suspicious flows in 120s -> escalated,0.6605,4
+FW-000318,203.0.113.89,RATE_LIMIT,166.4,196.4,sustained elevated risk from host,0.6877,0
+FW-000319,203.0.113.89,RATE_LIMIT,166.85,196.85,sustained elevated risk from host,0.6143,0
+FW-000320,203.0.113.87,BLOCK,167.0,227.0,risk 0.85 >= tightened(1 strikes) threshold 0.74,0.8513,2
+FW-000321,203.0.113.108,RATE_LIMIT,169.5,199.5,sustained elevated risk from host,0.6436,0
+FW-000322,203.0.113.106,RATE_LIMIT,172.15,202.15,sustained elevated risk from host,0.6067,0
+FW-000323,203.0.113.103,QUARANTINE,174.2,,repeat offender,0.7028,139
+FW-000324,203.0.113.108,BLOCK,176.85,236.85,risk 0.75 >= tightened(1 strikes) threshold 0.74,0.7474,5
+FW-000325,203.0.113.186,QUARANTINE,180.0,,repeat offender,0.99,146
+FW-000326,203.0.113.95,QUARANTINE,180.65,,repeat offender,0.7916,119
+FW-000327,203.0.113.178,QUARANTINE,180.95,,repeat offender,0.99,115
+FW-000328,203.0.113.85,QUARANTINE,182.25,,repeat offender,0.7996,144
+FW-000329,203.0.113.96,QUARANTINE,185.0,,repeat offender,0.7617,133
+FW-000330,203.0.113.105,BLOCK,185.8,245.8,risk 0.89 >= tightened(1 strikes) threshold 0.74,0.8852,5
+FW-000331,203.0.113.101,RATE_LIMIT,188.45,218.45,sustained elevated risk from host,0.6316,0
+FW-000332,203.0.113.89,RATE_LIMIT,190.2,220.2,sustained elevated risk from host,0.6626,0
+FW-000333,203.0.113.92,QUARANTINE,193.85,,repeat offender,0.7483,130
+FW-000334,203.0.113.83,BLOCK,196.7,256.7,risk 0.75 >= tightened(1 strikes) threshold 0.74,0.7451,6
+FW-000335,203.0.113.89,RATE_LIMIT,201.85,231.85,sustained elevated risk from host,0.6015,0
+FW-000336,203.0.113.89,BLOCK,201.85,321.85,4 suspicious flows in 120s -> escalated,0.6015,12
+FW-000337,203.0.113.107,QUARANTINE,202.4,,repeat offender,0.7862,146
+FW-000338,203.0.113.106,QUARANTINE,205.8,,repeat offender,0.7531,129
+FW-000339,203.0.113.101,QUARANTINE,207.8,,repeat offender,0.9575,136
+FW-000340,203.0.113.102,RATE_LIMIT,211.7,241.7,sustained elevated risk from host,0.6754,0
+FW-000341,203.0.113.93,QUARANTINE,218.05,,repeat offender,0.7208,115
+FW-000342,203.0.113.208,QUARANTINE,223.4,,repeat offender,0.94,43
+FW-000343,203.0.113.98,QUARANTINE,227.1,,repeat offender,0.7456,150
+FW-000344,203.0.113.86,RATE_LIMIT,227.65,257.65,sustained elevated risk from host,0.6043,0
+FW-000345,203.0.113.87,QUARANTINE,230.85,,repeat offender,0.7904,135
+FW-000346,203.0.113.102,QUARANTINE,233.85,,repeat offender,0.9209,119
+FW-000347,203.0.113.82,QUARANTINE,237.6,,repeat offender,0.7222,124
+FW-000348,203.0.113.108,QUARANTINE,240.5,,repeat offender,0.8645,122
+FW-000349,203.0.113.91,RATE_LIMIT,242.35,272.35,sustained elevated risk from host,0.6542,0
+FW-000350,203.0.113.91,QUARANTINE,244.7,,repeat offender,0.6945,127
+FW-000351,203.0.113.105,QUARANTINE,249.65,,repeat offender,0.9573,125
+FW-000352,203.0.113.86,RATE_LIMIT,251.55,281.55,sustained elevated risk from host,0.6427,0
+FW-000353,203.0.113.94,QUARANTINE,255.55,,repeat offender,0.7285,112
+FW-000354,203.0.113.100,QUARANTINE,258.55,,repeat offender,0.7329,124
+FW-000355,203.0.113.83,QUARANTINE,259.7,,repeat offender,0.7972,128
+FW-000356,203.0.113.86,BLOCK,260.8,320.8,risk 0.75 >= tightened(1 strikes) threshold 0.74,0.7475,4
+FW-000357,203.0.113.89,QUARANTINE,329.35,,repeat offender,0.8905,113
+FW-000358,203.0.113.86,RATE_LIMIT,336.95,366.95,sustained elevated risk from host,0.6614,0
+FW-000359,203.0.113.86,BLOCK,336.95,456.95,4 suspicious flows in 120s -> escalated,0.6614,4
+FW-000360,10.0.0.233,BLOCK,345.9,375.9,risk 0.87 >= base threshold 0.79,0.8681,1
+FW-000361,203.0.113.211,QUARANTINE,405.6,,repeat offender,0.9453,7
+FW-000362,10.0.0.218,BLOCK,455.65,485.65,risk 0.96 >= base threshold 0.79,0.9607,1
+FW-000363,203.0.113.86,RATE_LIMIT,474.8,504.8,sustained elevated risk from host,0.6184,0
+FW-000364,203.0.113.86,QUARANTINE,488.85,,repeat offender,0.97,111
+FW-000365,10.0.0.116,BLOCK,550.4,580.4,risk 0.80 >= base threshold 0.79,0.8026,1
+FW-000366,203.0.113.210,QUARANTINE,583.05,,repeat offender,0.9448,8
+FW-000367,10.0.0.33,BLOCK,596.2,626.2,risk 0.79 >= base threshold 0.79,0.7935,0
+FW-000368,10.0.0.247,BLOCK,646.75,676.75,risk 0.80 >= base threshold 0.79,0.7975,0
+FW-000369,10.0.0.216,BLOCK,676.45,706.45,risk 0.90 >= base threshold 0.79,0.8998,1
+FW-000370,10.0.0.238,BLOCK,686.75,716.75,risk 0.80 >= base threshold 0.79,0.7973,1
+FW-000371,10.0.0.62,BLOCK,705.75,735.75,risk 0.80 >= base threshold 0.79,0.8039,0
+FW-000372,10.0.0.238,RATE_LIMIT,719.9,749.9,sustained elevated risk from host,0.6251,0
+FW-000373,10.0.0.244,RATE_LIMIT,732.7,762.7,sustained elevated risk from host,0.7157,0
+FW-000374,10.0.0.49,BLOCK,738.85,798.85,risk 0.88 >= tightened(1 strikes) threshold 0.74,0.8785,0
+FW-000375,10.0.0.60,BLOCK,840.4,870.4,risk 0.90 >= base threshold 0.79,0.897,0
+FW-000376,10.0.0.131,BLOCK,890.2,920.2,risk 0.96 >= base threshold 0.79,0.9593,0
+FW-000377,10.0.0.126,BLOCK,922.55,952.55,risk 0.80 >= base threshold 0.79,0.7952,0
+FW-000378,10.0.0.209,BLOCK,946.65,976.65,risk 0.87 >= base threshold 0.79,0.8745,0
+FW-000379,10.0.0.60,RATE_LIMIT,970.15,1000.15,sustained elevated risk from host,0.6226,0
+FW-000380,10.0.0.109,BLOCK,980.55,1010.55,risk 0.88 >= base threshold 0.79,0.879,0
+FW-000381,10.0.0.19,BLOCK,982.0,1012.0,risk 0.86 >= base threshold 0.79,0.8606,0
+FW-000382,10.0.0.238,RATE_LIMIT,1016.65,1046.65,sustained elevated risk from host,0.6375,0
+FW-000383,10.0.0.91,BLOCK,1020.05,1050.05,risk 0.80 >= base threshold 0.79,0.804,0
+FW-000384,10.0.0.4,BLOCK,1037.5,1067.5,risk 0.81 >= base threshold 0.79,0.8063,1
+FW-000385,10.0.0.88,BLOCK,1070.7,1100.7,risk 0.89 >= base threshold 0.79,0.8902,0
+FW-000386,10.0.0.46,BLOCK,1074.05,1104.05,risk 0.79 >= base threshold 0.79,0.7917,0
+FW-000387,10.0.0.15,BLOCK,1115.0,1145.0,risk 0.80 >= base threshold 0.79,0.8008,0
+FW-000388,10.0.0.160,BLOCK,1123.2,1153.2,risk 0.91 >= base threshold 0.79,0.9058,0
+FW-000389,10.0.0.153,BLOCK,1131.7,1161.7,risk 0.80 >= base threshold 0.79,0.798,0
+FW-000390,10.0.0.97,BLOCK,1149.35,1179.35,risk 0.79 >= base threshold 0.79,0.7921,0
+FW-000391,10.0.0.134,BLOCK,1162.5,1192.5,risk 0.79 >= base threshold 0.79,0.7939,0
+FW-000392,10.0.0.66,BLOCK,1178.25,1208.25,risk 0.80 >= base threshold 0.79,0.8024,0
+FW-000393,10.0.0.54,BLOCK,1180.2,1210.2,risk 0.81 >= base threshold 0.79,0.8136,0
+FW-000394,10.0.0.126,RATE_LIMIT,1194.5,1224.5,sustained elevated risk from host,0.6357,0
+FW-000395,10.0.0.3,BLOCK,1215.95,1245.95,risk 0.90 >= base threshold 0.79,0.9004,1
+FW-000396,10.0.0.114,BLOCK,1216.7,1246.7,risk 0.80 >= base threshold 0.79,0.7953,0
+FW-000397,10.0.0.120,BLOCK,1221.95,1251.95,risk 0.89 >= base threshold 0.79,0.8891,0
+FW-000398,10.0.0.165,BLOCK,1276.6,1306.6,risk 0.81 >= base threshold 0.79,0.8104,0
+FW-000399,10.0.0.35,BLOCK,1278.15,1308.15,risk 0.87 >= base threshold 0.79,0.8682,0
+FW-000400,10.0.0.44,BLOCK,1301.9,1331.9,risk 0.94 >= base threshold 0.79,0.9365,0
+FW-000401,10.0.0.39,BLOCK,1302.15,1332.15,risk 0.97 >= base threshold 0.79,0.9696,0
+FW-000402,10.0.0.14,BLOCK,1304.35,1334.35,risk 0.91 >= base threshold 0.79,0.9086,0
+FW-000403,10.0.0.240,BLOCK,1306.55,1336.55,risk 0.80 >= base threshold 0.79,0.7972,0
+FW-000404,10.0.0.184,BLOCK,1322.7,1352.7,risk 0.96 >= base threshold 0.79,0.9593,0
+FW-000405,10.0.0.228,BLOCK,1325.9,1355.9,risk 0.92 >= base threshold 0.79,0.9201,0
+FW-000406,10.0.0.15,BLOCK,1378.55,1438.55,risk 0.83 >= tightened(1 strikes) threshold 0.74,0.8289,1
+FW-000407,10.0.0.19,BLOCK,1410.35,1470.35,risk 0.80 >= tightened(1 strikes) threshold 0.74,0.7982,0
+FW-000408,10.0.0.70,BLOCK,1417.1,1447.1,risk 0.88 >= base threshold 0.79,0.8782,0
+FW-000409,10.0.0.134,RATE_LIMIT,1435.35,1465.35,sustained elevated risk from host,0.6435,0
+FW-000410,10.0.0.164,BLOCK,1446.8,1476.8,risk 0.80 >= base threshold 0.79,0.8016,1
+FW-000411,10.0.0.78,BLOCK,1461.4,1491.4,risk 0.81 >= base threshold 0.79,0.8056,1
+FW-000412,10.0.0.58,BLOCK,1467.35,1497.35,risk 0.80 >= base threshold 0.79,0.7978,0
+FW-000413,10.0.0.70,BLOCK,1504.85,1564.85,risk 0.80 >= tightened(1 strikes) threshold 0.74,0.8035,2
+FW-000414,10.0.0.153,BLOCK,1506.1,1566.1,risk 0.92 >= tightened(1 strikes) threshold 0.74,0.9203,0
+FW-000415,10.0.0.63,BLOCK,1540.75,1570.75,risk 0.99 >= base threshold 0.79,0.99,1
+FW-000416,10.0.0.9,BLOCK,1548.55,1578.55,risk 0.80 >= base threshold 0.79,0.7989,0
+FW-000417,10.0.0.30,BLOCK,1561.1,1591.1,risk 0.79 >= base threshold 0.79,0.7929,0
+FW-000418,10.0.0.160,RATE_LIMIT,1562.05,1592.05,sustained elevated risk from host,0.7274,0
+FW-000419,10.0.0.63,RATE_LIMIT,1575.45,1605.45,sustained elevated risk from host,0.6083,0
+FW-000420,10.0.0.149,BLOCK,1611.25,1641.25,risk 0.80 >= base threshold 0.79,0.8019,1
+FW-000421,10.0.0.44,RATE_LIMIT,1621.8,1651.8,sustained elevated risk from host,0.6614,0
+FW-000422,10.0.0.226,BLOCK,1629.75,1659.75,risk 0.87 >= base threshold 0.79,0.8679,0
+FW-000423,10.0.0.160,RATE_LIMIT,1722.2,1752.2,sustained elevated risk from host,0.6773,0
+FW-000424,10.0.0.68,BLOCK,1722.95,1752.95,risk 0.80 >= base threshold 0.79,0.7993,0

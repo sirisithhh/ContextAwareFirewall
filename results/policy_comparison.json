@@ -1,0 +1,65 @@
+[
+    {
+        "policy": "Conservative Blocking",
+        "thresholds": {
+            "monitor": 25,
+            "rate_limit": 50,
+            "block": 90
+        },
+        "total_flows": 34526,
+        "total_attacks": 30526,
+        "total_benign": 4000,
+        "attack_blocking_rate_percent": 86.91,
+        "attack_containment_rate_percent": 99.27,
+        "benign_false_block_rate_percent": 0.55,
+        "benign_disruption_rate_percent": 47.02,
+        "action_counts": {
+            "ALLOW": 1765,
+            "MONITOR": 576,
+            "RATE_LIMIT": 5632,
+            "BLOCK": 26553
+        }
+    },
+    {
+        "policy": "Balanced",
+        "thresholds": {
+            "monitor": 30,
+            "rate_limit": 60,
+            "block": 80
+        },
+        "total_flows": 34526,
+        "total_attacks": 30526,
+        "total_benign": 4000,
+        "attack_blocking_rate_percent": 89.19,
+        "attack_containment_rate_percent": 95.06,
+        "benign_false_block_rate_percent": 4.25,
+        "benign_disruption_rate_percent": 23.65,
+        "action_counts": {
+            "ALLOW": 1834,
+            "MONITOR": 2727,
+            "RATE_LIMIT": 2570,
+            "BLOCK": 27395
+        }
+    },
+    {
+        "policy": "Current Policy",
+        "thresholds": {
+            "monitor": 25,
+            "rate_limit": 50,
+            "block": 75
+        },
+        "total_flows": 34526,
+        "total_attacks": 30526,
+        "total_benign": 4000,
+        "attack_blocking_rate_percent": 90.81,
+        "attack_containment_rate_percent": 99.27,
+        "benign_false_block_rate_percent": 7.25,
+        "benign_disruption_rate_percent": 47.02,
+        "action_counts": {
+            "ALLOW": 1765,
+            "MONITOR": 576,
+            "RATE_LIMIT": 4173,
+            "BLOCK": 28012
+        }
+    }
+]

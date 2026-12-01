@@ -1,0 +1,85 @@
+{
+  "data_split": "validation",
+  "target_attack_containment_percent": 95.0,
+  "maximum_benign_false_block_percent": 5.0,
+  "selection_status": "meets_both_targets",
+  "named_policy_results": [
+    {
+      "policy": "Conservative Blocking",
+      "policy_type": "named",
+      "monitor_threshold": 25,
+      "rate_limit_threshold": 50,
+      "block_threshold": 90,
+      "total_flows": 20716,
+      "attack_blocking_percent": 87.153,
+      "attack_containment_percent": 99.203,
+      "benign_false_block_percent": 1.042,
+      "benign_disruption_percent": 47.25,
+      "action_counts": {
+        "ALLOW": 1091,
+        "MONITOR": 321,
+        "RATE_LIMIT": 3316,
+        "BLOCK": 15988
+      }
+    },
+    {
+      "policy": "Balanced",
+      "policy_type": "named",
+      "monitor_threshold": 30,
+      "rate_limit_threshold": 60,
+      "block_threshold": 80,
+      "total_flows": 20716,
+      "attack_blocking_percent": 88.928,
+      "attack_containment_percent": 95.103,
+      "benign_false_block_percent": 3.792,
+      "benign_disruption_percent": 23.5,
+      "action_counts": {
+        "ALLOW": 1112,
+        "MONITOR": 1621,
+        "RATE_LIMIT": 1604,
+        "BLOCK": 16379
+      }
+    },
+    {
+      "policy": "Current Policy",
+      "policy_type": "named",
+      "monitor_threshold": 25,
+      "rate_limit_threshold": 50,
+      "block_threshold": 75,
+      "total_flows": 20716,
+      "attack_blocking_percent": 90.598,
+      "attack_containment_percent": 99.203,
+      "benign_false_block_percent": 7.042,
+      "benign_disruption_percent": 47.25,
+      "action_counts": {
+        "ALLOW": 1091,
+        "MONITOR": 321,
+        "RATE_LIMIT": 2541,
+        "BLOCK": 16763
+      }
+    }
+  ],
+  "selected_policy": {
+    "policy": "monitor=25,rate=60,block=79",
+    "policy_type": "grid_search",
+    "monitor_threshold": 25,
+    "rate_limit_threshold": 60,
+    "block_threshold": 79,
+    "total_flows": 20716,
+    "attack_blocking_percent": 89.556,
+    "attack_containment_percent": 95.103,
+    "benign_false_block_percent": 4.667,
+    "benign_disruption_percent": 23.5,
+    "action_counts": {
+      "ALLOW": 1091,
+      "MONITOR": 1642,
+      "RATE_LIMIT": 1468,
+      "BLOCK": 16515
+    },
+    "selection_status": "meets_both_targets",
+    "target_attack_containment_percent": 95.0,
+    "maximum_benign_false_block_percent": 5.0,
+    "selection_basis": "Validation data only. Do not tune thresholds on test results."
+  },
+  "note": "Threshold selection used validation data only. Test data was not used to select thresholds. All firewall actions are simulated."
+}

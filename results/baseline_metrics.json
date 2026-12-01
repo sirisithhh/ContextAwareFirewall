@@ -1,0 +1,12 @@
+{
+    "model": "Baseline DNN",
+    "train": 117386,
+    "val": 20716,
+    "test": 34526,
+    "features": 77,
+    "classes": 15,
+    "accuracy": 0.929183803510398,
+    "macro_precision": 0.7611856906173434,
+    "macro_recall": 0.8394227673830783,
+    "macro_f1": 0.7743168017841527
+}

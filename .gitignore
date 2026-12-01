@@ -1,0 +1,52 @@
+# ---- virtualenvs ----
+venv/
+.venv/
+env/
+ENV/
+
+# ---- large data & datasets (not for git; licensing + size) ----
+data/
+dataset/
+processed/
+*.parquet
+*.npy
+*.mmdb
+
+# ---- heavy / generated outputs ----
+logs/
+results/*.zip
+results.zip
+project_results.txt
+results/firewall/firewall_rules.json
+results/firewall/*.jsonl
+results/**/*.npy
+**/*.jsonl
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---- reports with personal info (opt in manually if wanted) ----
+*.docx
+*.doc
+
+# ---- os / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ---- windows download metadata ----
+*Zone.Identifier
+
+# ---- tooling output ----
+.playwright-mcp/
+
+# ---- local handoff kits ----
+lovable-kit/
+lovable-kit.zip
+docs/lovable-handoff/
+docs/lovable-handoff.zip

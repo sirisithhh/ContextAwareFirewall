@@ -1,0 +1,4 @@
+severity,action,event_count
+HIGH,BLOCK,8328
+INFO,ALLOW,13976
+WARNING,MONITOR,240

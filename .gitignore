@@ -50,3 +50,9 @@ lovable-kit/
 lovable-kit.zip
 docs/lovable-handoff/
 docs/lovable-handoff.zip
+
+# ---- web dashboard (dashboard/ source, built into src/web/dist which IS committed) ----
+node_modules/
+!dashboard/src/data/
+dashboard/*.local
+*.tsbuildinfo

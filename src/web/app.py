@@ -6,7 +6,8 @@ Dashboard backend for the Context-Aware Adaptive Firewall.
     sudo python -m src.web.app --allow-live --iface veth-att --iface veth-cli
 
 Endpoints (polled by the page):
-    GET  /                      dashboard
+    GET  /  /demo  /results  /method   dashboard (React build in src/web/dist, source in dashboard/)
+    GET  /classic               previous single-page console
     GET  /api/snapshot          stats, active rules, top hosts
     GET  /api/events?after=N    flow events newer than seq N
     GET  /api/status            feeder status
@@ -16,7 +17,7 @@ Endpoints (polled by the page):
 import argparse
 import os
 
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, jsonify, request, render_template, send_from_directory
 
 from src.live.runtime import FirewallRuntime
 from src.live.replay import ReplayFeeder
@@ -38,8 +39,38 @@ def boot(allow_live=False, ifaces=(), apply_rules=False, fps=25.0,
     STATE["replay"].start()
 
 
+# New dashboard: a React build (source in dashboard/, built into src/web/dist).
+DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dist")
+
+
+def _has_dist():
+    return os.path.isfile(os.path.join(DIST, "index.html"))
+
+
 @app.route("/")
+@app.route("/demo")
+@app.route("/results")
+@app.route("/method")
 def index():
+    if _has_dist():
+        return send_from_directory(DIST, "index.html")
+    # fall back to the classic console if the new dashboard has not been built
+    return render_template("index.html", allow_live=STATE["allow_live"])
+
+
+@app.route("/assets/<path:filename>")
+def dist_assets(filename):
+    return send_from_directory(os.path.join(DIST, "assets"), filename, max_age=31536000)
+
+
+@app.route("/favicon.svg")
+def favicon():
+    return send_from_directory(DIST, "favicon.svg")
+
+
+@app.route("/classic")
+def classic():
+    """The previous single-page console, kept for reference."""
     return render_template("index.html", allow_live=STATE["allow_live"])
 
 

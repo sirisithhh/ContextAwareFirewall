@@ -106,6 +106,15 @@ Replay mode only needs the precomputed risk scores already in `results/`, so the
 
 `python -m src.web.app` streams the held-out test flows through the **real** firewall runtime (`src/live/runtime.py`), so the dashboard numbers converge on the results above.
 
+The dashboard is a React app (source in [`dashboard/`](dashboard/README.md), prebuilt into `src/web/dist`, so no Node is needed to run it). It has four pages:
+
+- **Home** (`/`)
+- **Live demo** (`/demo`), the operations console
+- **Results** (`/results`)
+- **Method** (`/method`)
+
+When no backend answers, for example on static hosting, the live demo falls back to replaying real exported engine output in the browser. The previous single-page console is still served at `/classic`.
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/dashboard-analytics.png" alt="Analytics view"></td>
@@ -117,13 +126,15 @@ Replay mode only needs the precomputed risk scores already in `results/`, so the
 </tr>
 </table>
 
-| View | What it shows |
+| Live demo view | What it shows |
 |---|---|
 | **Overview** | Flows, recall, FPR, active rules, quarantined hosts and latency with sparklines; live decision feed; action mix; decisions over time; context analyzer; top hosts |
 | **Flows** | Searchable, filterable log with true vs. predicted label, ML risk, decision risk, adaptive threshold, action, rule ID and reason |
 | **Hosts** | Every source host by reputation, flows or strikes. Drill down into reputation history, issued rules and every flow it sent |
 | **Firewall rules** | The live nftables rule set: block, rate-limit and quarantine rules with hits and time-to-expiry |
 | **Analytics** | Block rate by attack class, confusion matrix with recall, precision, FPR and accuracy, decision-risk histogram, latency percentiles |
+
+Click any flow to open its **decision path**, which shows ML risk, decision risk and the adaptive threshold over the allow / rate-limit / block zones, along with the reason and the eight context meters.
 
 **Keyboard:** <kbd>Space</kbd> pause/resume · <kbd>1</kbd>–<kbd>5</kbd> switch view · <kbd>/</kbd> search flows · <kbd>Esc</kbd> close panel. Light and dark themes are both available.
 
@@ -265,11 +276,12 @@ python -m src.firewall.simulate        # add --apply (root) to install the rules
 ├── src/
 │   ├── firewall/      engine.py (stateful firewall) · simulate*.py · tune_cic.py
 │   ├── live/          runtime · replay · capture · flowmeter · detector · context · geoip
-│   ├── web/           app.py (Flask API) + templates/index.html (dashboard)
+│   ├── web/           app.py (Flask API) · dist/ (built dashboard) · templates/ (classic console)
 │   ├── context/       NSL-KDD context features
 │   ├── evaluation/    model evaluation
 │   ├── lab/           scenario runner
 │   └── train_{dnn,rnn,lstm}.py · preprocess.py · create_sequences.py
+├── dashboard/         web dashboard source (React + Vite), builds into src/web/dist
 ├── lab/               network-namespace lab (setup/teardown, victim server)
 ├── models/            NSL-KDD DNN / RNN / LSTM
 ├── results/           trained CIC models, metrics, policies, firewall outputs

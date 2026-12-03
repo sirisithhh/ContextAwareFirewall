@@ -58,8 +58,8 @@ function Architecture() {
 const STEPS: { title: string; body: string; params?: string[] }[] = [
   { title: "Fast path", body: "If the source host already has an active block or quarantine rule, the flow is dropped by that rule with no inference needed." },
   { title: "Risk fusion", body: "Combines the flow's model risk with the host's reputation. Reputation is an EWMA of past risk plus a connection-rate penalty.", params: ["model risk weight 0.75", "reputation weight 0.25", "EWMA α = 0.3"] },
-  { title: "Adaptive threshold", body: "The block threshold tightens per prior strike and relaxes for trusted hosts (≥ 20 clean flows, reputation ≤ 0.15).", params: ["base 0.79", "−0.05 per strike", "floor 0.55", "trusted +0.10"] },
-  { title: "Graduated action", body: "The result is ALLOW, MONITOR, RATE_LIMIT or BLOCK. Repeated MONITOR events escalate to a block.", params: ["4 monitors within 120 s → block"] },
+  { title: "Adaptive threshold", body: "The block threshold is lowered for hosts with earlier violations.", params: ["base 0.79", "−0.05 per strike", "floor 0.55"] },
+  { title: "Graduated action", body: "The result is ALLOW, MONITOR, RATE_LIMIT or BLOCK, so suspicious traffic can be throttled instead of dropped outright." },
   { title: "Rule lifecycle", body: "Blocks install a host rule with a TTL that doubles on each strike. Repeat offenders with high reputation are quarantined permanently.", params: ["TTL ×2 per strike, ≤ 3,600 s", "quarantine after 3 strikes", "reputation ≥ 0.5"] },
   { title: "False-positive controls", body: "Selected on validation: never ban hosts with reputation below 0.5, let very-low-risk flows (< 0.25) through during a ban, and rate-limit rather than drop a reputable host's first alert." },
   { title: "Enforcement", body: "Rule changes are written as nftables commands, which are only applied with --apply / --apply-rules (dry-run by default)." },
@@ -67,8 +67,6 @@ const STEPS: { title: string; body: string; params?: string[] }[] = [
 
 const LIMITATIONS = [
   { t: "Simulated source IPs.", b: "Neither dataset carries usable per-flow IPs for this setup, so the replay assigns simulated hosts. Per-host results depend on that assignment, and part of the remaining FPR comes from benign flows that share an IP with an attacker." },
-  { t: "Train/serve skew in live mode.", b: "The live flow meter re-implements CICFlowMeter features from captured packets but can't match its exact timing and header conventions. Per-flow live scores are therefore noisier than in replay; the per-host reputation layer is what compensates." },
-  { t: "Model format.", b: "results/context_dnn.keras was saved with Keras 3.15, which needs Python ≥ 3.11 and TensorFlow ≥ 2.16. The pinned TensorFlow 2.10 environment runs replay mode, the firewall simulations and the NSL-KDD models. Live capture needs a Keras 3 environment to load the CIC model." },
   { t: "Infiltration", b: "is the hardest class: its flows look benign at the flow level, which is reflected in a much lower block rate." },
 ];
 
@@ -167,12 +165,12 @@ export default function Method() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">Same row indices for baseline and context models (seed 42). Policies are tuned on validation; test is evaluated once.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Stratified split with a fixed seed (42). Policies are tuned on validation; test is evaluated once.</p>
           </Card>
           <Card className="p-4">
             <h3 className="text-sm font-semibold text-foreground">NSL-KDD</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Binary baselines on <span className="num">KDDTest+</span>: DNN, RNN and LSTM, plus the DNN scored through the adaptive firewall.
+              Binary baselines on <span className="num">KDDTest+</span>: DNN, RNN and LSTM, plus the DNN combined with the context risk engine.
             </p>
             <p className="mt-3 text-xs text-muted-foreground">Datasets are not in the repository because of their size and licensing; pretrained models and all result files are committed.</p>
           </Card>
@@ -200,7 +198,6 @@ export default function Method() {
           <li>
             <span className="font-medium text-foreground">NSL-KDD:</span> M. Tavallaee, E. Bagheri, W. Lu, A. A. Ghorbani, “A Detailed Analysis of the KDD CUP 99 Data Set”, IEEE CISDA 2009.
           </li>
-          <li>GeoIP lookups use MaxMind GeoLite2 data when it is available.</li>
         </ol>
       </section>
     </Container>

@@ -4,7 +4,7 @@ import { ActionBadge } from "@/components/site/ActionBadge";
 
 const STEPS: { action: Action; text: string }[] = [
   { action: "ALLOW", text: "Risk below the monitor threshold; the flow passes." },
-  { action: "MONITOR", text: "Flagged and watched. 4 monitors within 120 s escalate to a block." },
+  { action: "MONITOR", text: "Flagged, logged and watched; the flow still passes." },
   { action: "RATE_LIMIT", text: "Throttled, not dropped. Used for a reputable host's first alert." },
   { action: "BLOCK", text: "Risk at or above the adaptive threshold; a host rule with a TTL that doubles per strike, up to 3,600 s." },
   { action: "QUARANTINE", text: "After 3 strikes with reputation ≥ 0.5, the host is isolated permanently." },

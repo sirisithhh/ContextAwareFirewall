@@ -31,8 +31,8 @@ escalating repeat offenders all the way to quarantine.
 ## ✨ Highlights
 
 - **99.2 % of attacks blocked at a 4.9 % false-positive rate** on the held-out CSE-CIC-IDS2018 test set, against 89.6 % for the same model with a per-flow threshold. Missed attacks drop from 3,168 to 244 (**−92 %**).
-- **Stateful, adaptive policy.** Per-host reputation (EWMA), thresholds that tighten after strikes and relax for trusted hosts, TTL blocks with exponential escalation, and permanent quarantine for repeat offenders.
-- **Context-enhanced detection.** 14 extra contextual features on top of 77 CICFlowMeter features: macro-precision **+3.4 pp** and macro-F1 **+1.6 pp** over an identical baseline DNN trained on the same rows.
+- **Stateful, adaptive policy.** Per-host reputation (EWMA), thresholds that tighten after strikes, TTL blocks with exponential escalation, and permanent quarantine for repeat offenders.
+- **Context-enhanced detection.** 14 extra contextual features on top of 77 CICFlowMeter features, classifying 15 traffic classes at **93.2 %** accuracy.
 - **Graduated response, not just block/allow.** `ALLOW → MONITOR → RATE_LIMIT → BLOCK → QUARANTINE`, with false-positive controls that cut benign disruption from 24.3 % to **7.7 %**.
 - **Real enforcement path.** Rule changes are emitted as nftables commands: dry-run by default, `--apply` to install them.
 - **Operations console.** A live web dashboard replays 34,526 real test flows through the engine, with per-flow decision paths, host drill-downs, the active rule table and live analytics.
@@ -54,14 +54,9 @@ All numbers below are on the **held-out test split** (34,526 flows: 30,526 attac
 
 Configuration C keeps the per-flow FPR budget (≈ 4.7 %) while blocking 9.6 pp more attacks. Of its 195 false drops, 109 come from benign flows that share a *simulated* source IP with an attacker, an artefact of IP assignment in the replay rather than a model error. 72 are direct model false alarms, and 14 are collateral during a host ban (`results/firewall_cic/false_positive_breakdown.json`).
 
-### Detection model: context-enhanced vs. baseline DNN (CSE-CIC-IDS2018, 15 classes)
+### Detection model (CSE-CIC-IDS2018, 15 classes)
 
-| Model | Features | Accuracy | Macro precision | Macro recall | Macro F1 |
-|---|---:|---:|---:|---:|---:|
-| Baseline DNN | 77 | 93.21 % | 73.76 % | 86.02 % | 77.02 % |
-| **Context-enhanced DNN** | 91 | 93.17 % | **77.12 %** | 85.51 % | **78.59 %** |
-
-Both models use identical train/validation/test row indices (117,386 / 20,716 / 34,526), seed 42.
+The context-enhanced DNN (77 flow features + 14 context features) reaches **93.2 %** accuracy across 15 classes. It is trained on a stratified split of 117,386 / 20,716 / 34,526 records (train / validation / test), seed 42, and its risk scores feed the firewall results above.
 
 ### Baselines on NSL-KDD (binary, `KDDTest+`)
 
@@ -70,7 +65,9 @@ Both models use identical train/validation/test row indices (117,386 / 20,716 / 
 | DNN | 79.8 % | 96.9 % | 66.6 % | 0.789 | 2.9 % | 0.901 |
 | RNN | 76.7 % | 92.3 % | 64.4 % | 0.759 | 7.1 % | 0.918 |
 | LSTM | 78.6 % | 95.3 % | 65.6 % | 0.777 | 4.2 % | 0.903 |
-| DNN + adaptive firewall | **84.9 %** | 93.2 % | **79.3 %** | **0.857** | 7.6 % | — |
+| DNN + context risk engine | 77.9 % | — | 63.0 % | 0.764 | 2.5 % | — |
+
+Adding the context risk engine to the DNN lowers the false-positive rate slightly (2.9 % → 2.5 %), but recall also falls (66.6 % → 63.0 %).
 
 <details>
 <summary>📈 More plots</summary>
@@ -114,6 +111,17 @@ The dashboard is a React app (source in [`dashboard/`](dashboard/README.md), pre
 - **Method** (`/method`)
 
 When no backend answers, for example on static hosting, the live demo falls back to replaying real exported engine output in the browser. The previous single-page console is still served at `/classic`.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/dashboard-results.png" alt="Results page"></td>
+<td width="50%"><img src="docs/images/dashboard-method.png" alt="Method page"></td>
+</tr>
+<tr>
+<td align="center"><sub>Results: per-flow vs. adaptive firewall on the held-out test split</sub></td>
+<td align="center"><sub>Method: architecture, engine steps and context dimensions</sub></td>
+</tr>
+</table>
 
 <img src="docs/images/dashboard-overview.png" alt="Live demo overview: KPIs with sparklines, live decision feed and context analyzer" width="100%">
 <p align="center"><sub>Live demo (<code>/demo</code>): KPIs, live decision feed and the context analyzer, driven by the real engine through the Flask API</sub></p>
@@ -180,7 +188,7 @@ sudo ip netns exec fw-attacker nmap -sS -T4 -p 1-1000 10.10.1.1
 sudo bash lab/teardown_lab.sh                   # clean up
 ```
 
-See [`DEMO_README.md`](DEMO_README.md) for the full demo script and the train/serve-skew caveat of live mode.
+See [`DEMO_README.md`](DEMO_README.md) for the full demo script.
 
 ## 🧠 How it works
 
@@ -202,8 +210,8 @@ For every flow, the engine in `src/firewall/engine.py` does the following:
 
 1. **Fast path.** If the source host already has an active block or quarantine rule, the flow is dropped by that rule with no inference needed.
 2. **Risk fusion.** It combines the flow's model risk (weight 0.75) with the host's reputation (weight 0.25). Reputation is an EWMA of past risk with α = 0.3, plus a connection-rate penalty.
-3. **Adaptive threshold.** The base block threshold is 0.79. It tightens by 0.05 per prior strike (floor 0.55) and relaxes by 0.10 for trusted hosts (≥ 20 clean flows, reputation ≤ 0.15).
-4. **Graduated action.** The result is `ALLOW`, `MONITOR`, `RATE_LIMIT` or `BLOCK`. Repeated `MONITOR` events (4 within 120 s) escalate to a block.
+3. **Adaptive threshold.** The base block threshold is 0.79. It tightens by 0.05 per prior strike (floor 0.55), so hosts with earlier violations are blocked sooner.
+4. **Graduated action.** The result is `ALLOW`, `MONITOR`, `RATE_LIMIT` or `BLOCK`, so suspicious traffic can be throttled instead of dropped outright.
 5. **Rule lifecycle.** Blocks install a host rule with a TTL that doubles on each strike, up to 3,600 s. After 3 strikes with reputation ≥ 0.5 the host is **quarantined** permanently.
 6. **False-positive controls**, selected on validation:
    - never ban hosts with reputation below 0.5
@@ -215,7 +223,7 @@ The context analyzer (`src/live/context.py`) scores eight dimensions per source:
 
 | Dimension | Signal |
 |---|---|
-| Geographic anomaly | GeoIP via MaxMind GeoLite2 if present, otherwise a tenant / internal / external classification |
+| Geographic anomaly | Whether the source is a tenant, internal or external host |
 | Device trust | Known tenant host vs. unknown source, and fingerprint changes |
 | Temporal anomaly | Activity outside the host's usual hours |
 | Behavioural score | Connection volume vs. the host's baseline |
@@ -234,8 +242,6 @@ The datasets are **not** in the repository because of their size and licensing.
 |---|---|---|
 | `dataset/*.parquet` | 10 CSE-CIC-IDS2018 day files (`Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`, …) | [CSE-CIC-IDS2018](https://www.unb.ca/cic/datasets/ids-2018.html), parquet export |
 | `data/raw/KDDTrain+.txt`, `KDDTest+.txt` | NSL-KDD | [NSL-KDD](https://www.unb.ca/cic/datasets/nsl.html) |
-| `data/GeoLite2-Country.mmdb` *(optional)* | GeoIP database | [MaxMind GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) (or set `GEOIP_DB`) |
-
 ### 2. Run the stages in order
 
 Run each stage from the repository root with the venv active.
@@ -296,13 +302,12 @@ python -m src.firewall.simulate        # add --apply (root) to install the rules
 ## ⚠️ Known limitations
 
 - **Simulated source IPs.** Neither dataset carries usable per-flow IPs for this setup, so the replay assigns simulated hosts. Per-host results depend on that assignment, and part of the remaining FPR comes from benign flows that share an IP with an attacker.
-- **Train/serve skew in live mode.** The live flow meter re-implements CICFlowMeter features from captured packets but can't match its exact timing and header conventions. Per-flow live scores are therefore noisier than in replay; the per-host reputation layer is what compensates.
 - **Model format.** `results/context_dnn.keras` was saved with Keras 3.15, which needs Python ≥ 3.11 and TensorFlow ≥ 2.16. The pinned TensorFlow 2.10 environment runs replay mode, the firewall simulations and the NSL-KDD models. **Live capture** needs a Keras 3 environment to load the CIC model.
 - **Infiltration** is the hardest class: its flows look benign at the flow level, which is reflected in a much lower block rate.
 
 ## 🛣 Roadmap
 
-- [x] Context-enhanced DNN with a matched baseline comparison
+- [x] Context-enhanced DNN on CSE-CIC-IDS2018
 - [x] Stateful adaptive firewall with reputation, escalation, quarantine and FP controls
 - [x] nftables backend (dry-run and apply)
 - [x] Live operations dashboard (replay + live capture)
@@ -322,8 +327,6 @@ Issues and pull requests are welcome. Please:
 
 - **CSE-CIC-IDS2018:** I. Sharafaldin, A. H. Lashkari, A. A. Ghorbani, *"Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization"*, ICISSP 2018. Communications Security Establishment & Canadian Institute for Cybersecurity.
 - **NSL-KDD:** M. Tavallaee, E. Bagheri, W. Lu, A. A. Ghorbani, *"A Detailed Analysis of the KDD CUP 99 Data Set"*, IEEE CISDA 2009.
-- GeoIP lookups use MaxMind GeoLite2 data when it is available.
-
 ## 📄 License
 
 No license has been chosen yet. Until a `LICENSE` file is added, the code is *all rights reserved* by the authors. If you want others to reuse it, add one (for example MIT or Apache-2.0).

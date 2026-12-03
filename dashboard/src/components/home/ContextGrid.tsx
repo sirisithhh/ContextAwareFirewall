@@ -1,7 +1,7 @@
 import { Clock, Fingerprint, Globe, Network, PlugZap, Repeat, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
 
 export const CONTEXT_DIMS: { icon: LucideIcon; name: string; signal: string; key: string }[] = [
-  { icon: Globe, name: "Geographic anomaly", key: "geographic_anomaly", signal: "GeoIP via MaxMind GeoLite2 if present, otherwise a tenant / internal / external classification." },
+  { icon: Globe, name: "Geographic anomaly", key: "geographic_anomaly", signal: "Whether the source is a tenant, internal or external host." },
   { icon: Fingerprint, name: "Device trust", key: "device_trust", signal: "Known tenant host vs. unknown source, and fingerprint changes." },
   { icon: Clock, name: "Temporal anomaly", key: "temporal_anomaly", signal: "Activity outside the host's usual hours." },
   { icon: TrendingUp, name: "Behavioural score", key: "behavioral_score", signal: "Connection volume vs. the host's baseline." },

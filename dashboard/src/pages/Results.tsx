@@ -59,56 +59,6 @@ function FirewallTable({ split }: { split: "validation" | "test" }) {
   );
 }
 
-function ModelComparison() {
-  const m = R.model_comparison_cic;
-  const rows = [
-    { k: "accuracy", label: "Accuracy" },
-    { k: "macro_precision", label: "Macro precision" },
-    { k: "macro_recall", label: "Macro recall" },
-    { k: "macro_f1", label: "Macro F1" },
-  ] as const;
-  return (
-    <Card className="overflow-hidden">
-      <CardHeader title="Detection model" meta={`CSE-CIC-IDS2018 · ${m.classes.length} classes · seed ${m.seed}`} />
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="border-b border-border">
-            <tr>
-              <Th>Metric</Th>
-              <Th className="text-right">Baseline DNN ({m.baseline_features} f)</Th>
-              <Th className="text-right">Context DNN ({m.context_features} f)</Th>
-              <Th className="text-right">Δ pp</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.map(({ k, label }) => {
-              const d = m.change_percentage_points[k];
-              return (
-                <tr key={k}>
-                  <Td>{label}</Td>
-                  <Td className="num text-right">{pct(m.baseline[k], 2)}</Td>
-                  <Td className="num text-right font-semibold">{pct(m.context_enhanced[k], 2)}</Td>
-                  <Td className="num text-right" >
-                    <span style={{ color: d > 0 ? ACTION_COLOR.ALLOW : d < 0 ? ACTION_COLOR.BLOCK : undefined }}>
-                      {d > 0 ? "+" : ""}
-                      {d.toFixed(2)}
-                    </span>
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        Identical train / validation / test rows ({int(m.train_records)} / {int(m.validation_records)} / {int(m.test_records)}). The 14 extra context features raise macro precision by{" "}
-        <span className="num text-foreground">+{m.change_percentage_points.macro_precision.toFixed(2)} pp</span> and macro F1 by{" "}
-        <span className="num text-foreground">+{m.change_percentage_points.macro_f1.toFixed(2)} pp</span>.
-      </p>
-    </Card>
-  );
-}
-
 function ClassBlockRates() {
   const rows = [...R.block_rate_by_class_test].sort((a, b) => b.Flows - a.Flows);
   const color = (cls: string, v: number) => (cls === "Benign" ? (v <= 0.05 ? ACTION_COLOR.ALLOW : ACTION_COLOR.BLOCK) : v >= 0.95 ? ACTION_COLOR.ALLOW : v >= 0.8 ? ACTION_COLOR.MONITOR : ACTION_COLOR.BLOCK);
@@ -232,7 +182,7 @@ function NslKdd() {
         </div>
       </Card>
       <Card className="overflow-hidden">
-        <CardHeader title="NSL-KDD firewall comparison" meta="DNN scores through each policy" />
+        <CardHeader title="NSL-KDD: adding the context risk engine" meta="DNN scores, per-flow" />
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b border-border">
@@ -242,23 +192,24 @@ function NslKdd() {
                 <Th className="text-right">Recall</Th>
                 <Th className="text-right">FPR</Th>
                 <Th className="text-right">F1</Th>
-                <Th className="text-right">Rules</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {R.firewall_comparison_nslkdd.map((r) => (
+              {R.firewall_comparison_nslkdd.filter((r) => !r.Configuration.startsWith("C.")).map((r) => (
                 <tr key={r.Configuration}>
                   <Td className="font-medium">{r.Configuration}</Td>
                   <Td className="num text-right">{pct(r.Accuracy)}</Td>
                   <Td className="num text-right">{pct(r["Recall (attacks blocked)"])}</Td>
                   <Td className="num text-right">{pctOrDash(r["FPR (benign blocked)"])}</Td>
                   <Td className="num text-right">{r.F1.toFixed(3)}</Td>
-                  <Td className="num text-right">{r["Rules installed"] === null ? dash : int(r["Rules installed"])}</Td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          The context risk engine lowers the false-positive rate slightly, at the cost of some recall.
+        </p>
       </Card>
     </div>
   );
@@ -277,10 +228,7 @@ function Selection() {
           <Stat label="Rate-limit first alert if risk <" value={s.config.first_alert_rate_limit_below.toFixed(2)} />
           <Stat label="Base block TTL" value={`${s.config.base_block_ttl.toFixed(0)} s`} />
         </div>
-        <p className="px-4 pb-4 text-xs text-muted-foreground">
-          Chosen to stay within the per-flow FPR budget of <span className="num text-foreground">{pct(s.fpr_budget, 2)}</span> on validation (validation recall{" "}
-          <span className="num text-foreground">{pct(s.validation.recall, 2)}</span>, FPR <span className="num text-foreground">{pct(s.validation.fpr, 2)}</span>).
-        </p>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">Chosen to keep the false-positive rate close to the per-flow policy while blocking more attacks.</p>
       </Card>
       <Card>
         <CardHeader title="Per-flow policy (config A)" meta={p.policy_source} />
@@ -289,7 +237,6 @@ function Selection() {
           <Stat label="Rate-limit ≥" value={p.thresholds.rate_limit} />
           <Stat label="Block ≥" value={p.thresholds.block} />
           <Stat label="Attacks blocked" value={`${p.attack_blocking_percent.toFixed(1)}%`} />
-          <Stat label="Attacks contained" value={`${p.attack_containment_percent.toFixed(1)}%`} sub="blocked or rate-limited" />
           <Stat label="Benign blocked" value={`${p.benign_false_block_percent.toFixed(2)}%`} />
         </div>
         <p className="px-4 pb-4 text-xs text-muted-foreground">{p.note}</p>
@@ -301,7 +248,7 @@ function Selection() {
 export default function Results() {
   usePageMeta(
     "Results · Context-Aware Adaptive Firewall",
-    "Held-out evaluation: per-flow ML vs. adaptive firewall on CSE-CIC-IDS2018, context-enhanced vs. baseline DNN, NSL-KDD baselines and false-positive analysis.",
+    "Held-out evaluation: per-flow ML vs. adaptive firewall on CSE-CIC-IDS2018, per-class block rates, false-positive analysis and NSL-KDD baselines.",
   );
   const [split, setSplit] = useState<"test" | "validation">("test");
   return (
@@ -335,11 +282,6 @@ export default function Results() {
             <ComparisonChart split={split} />
           </Card>
         </div>
-      </section>
-
-      <section>
-        <SectionHeader eyebrow="Detection" title="Context-enhanced vs. baseline DNN" />
-        <ModelComparison />
       </section>
 
       <section>

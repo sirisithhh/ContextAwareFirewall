@@ -29,7 +29,6 @@ export function SiteFooter() {
               <span className="font-medium text-foreground">NSL-KDD:</span> M. Tavallaee, E. Bagheri, W. Lu, A. A. Ghorbani,{" "}
               <em>“A Detailed Analysis of the KDD CUP 99 Data Set”</em>, IEEE CISDA 2009.
             </li>
-            <li>GeoIP lookups use MaxMind GeoLite2 data when it is available.</li>
           </ul>
         </div>
       </div>

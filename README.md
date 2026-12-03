@@ -22,7 +22,7 @@ escalating repeat offenders all the way to quarantine.
 [Reproduce](#-reproducing-the-pipeline) ·
 [Project layout](#-project-layout)
 
-<img src="docs/images/dashboard-overview.png" alt="Adaptive Firewall dashboard: live decisions, KPIs, action mix and decisions over time" width="100%">
+<img src="docs/images/dashboard-home.png" alt="Context-Aware Adaptive Firewall web app: headline results and a live decision feed" width="100%">
 
 </div>
 
@@ -115,6 +115,9 @@ The dashboard is a React app (source in [`dashboard/`](dashboard/README.md), pre
 
 When no backend answers, for example on static hosting, the live demo falls back to replaying real exported engine output in the browser. The previous single-page console is still served at `/classic`.
 
+<img src="docs/images/dashboard-overview.png" alt="Live demo overview: KPIs with sparklines, live decision feed and context analyzer" width="100%">
+<p align="center"><sub>Live demo (<code>/demo</code>): KPIs, live decision feed and the context analyzer, driven by the real engine through the Flask API</sub></p>
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/dashboard-analytics.png" alt="Analytics view"></td>
@@ -122,7 +125,7 @@ When no backend answers, for example on static hosting, the live demo falls back
 </tr>
 <tr>
 <td align="center"><sub>Analytics: block rate per class, confusion matrix, risk histogram, latency</sub></td>
-<td align="center"><sub>Flow drawer: ML risk → context → decision vs. threshold, plus the reason</sub></td>
+<td align="center"><sub>Flow drawer: ML risk vs. the host's adaptive threshold (tightened after strikes), the reason and the context meters</sub></td>
 </tr>
 </table>
 

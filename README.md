@@ -221,7 +221,7 @@ For every flow, the engine in `src/firewall/engine.py` does the following:
    - rate-limit, rather than drop, a reputable host's first alert
 7. **Enforcement.** Rule changes are written as nftables commands, which are only applied with `--apply` / `--apply-rules`.
 
-The context analyzer (`src/live/context.py`) scores eight dimensions per source. In the replay evaluation these scores are **display-only**: they explain each decision but do not change it, so the reported results come from the DNN plus the stateful engine. Only the live runtime's `combine` mode (0.70 × model risk + 0.30 × context risk) feeds them into the decision, and that mode has not been evaluated yet. No GeoIP database is bundled, so the geographic signal uses the subnet-based fallback.
+The context analyzer (`src/live/context.py`) scores eight dimensions per source. In the replay evaluation these scores are **display-only**: they explain each decision but do not change it, so the reported results come from the DNN plus the stateful engine. Only the live runtime's `combine` mode feeds them into the decision: it nudges uncertain scores by `0.45 × (context − 0.5) × 4p(1 − p)`, so confident model scores are left almost unchanged. That mode has not been evaluated yet. (The fixed `0.70 × ML + 0.30 × context` blend is used only by the NSL-KDD per-flow risk engine.) No GeoIP database is bundled, so the geographic signal uses the subnet-based fallback.
 
 | Dimension | Signal |
 |---|---|

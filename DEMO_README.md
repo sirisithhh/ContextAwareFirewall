@@ -14,7 +14,7 @@ cd "/mnt/f/ContextAwareFirewall(Thirshith)"
 
 No root, no network, no attack tools. It replays the real held-out
 CSE-CIC-IDS2018 test flows (34,526) through the engine with their validated
-risk scores. The metrics tiles climb toward the paper's numbers
+risk scores (precomputed by the DNN). The metric tiles climb toward the reported numbers
 (recall ≈ 99 %, FPR ≈ 5 %) as flows stream.
 
 Controls (top bar): pause/resume (or Spacebar), speed slider, restart, light/dark toggle.
@@ -50,15 +50,20 @@ API (polled by the page): `/api/snapshot`, `/api/events`, `/api/flows`,
 Everything stays on this machine; nothing touches the real network. Reserved
 documentation IP ranges are used (`10.10.x.x`, `203.0.113.x`).
 
+> **Status:** the lab is implemented but **not yet validated** end-to-end. The
+> comments below describe the *expected* behaviour; no lab results are reported.
+> Live mode loads `context_dnn.keras`, which needs a Keras 3 / TensorFlow ≥ 2.16
+> environment.
+
 ```bash
 sudo bash lab/setup_lab.sh                                   # attacker + client namespaces
 sudo ~/venvs/firewall/bin/python lab/victim_server.py --host 10.10.1.1 --host 10.10.2.1 --port 8080 &
 sudo ~/venvs/firewall/bin/python -m src.web.app --allow-live --iface veth-att --iface veth-cli
 # click "Live capture" on the page, then generate traffic:
 
-# normal browsing (stays ALLOW):
+# normal browsing (expected to stay ALLOW):
 sudo ip netns exec fw-client bash -c 'for i in $(seq 20); do curl -s -o /dev/null http://10.10.2.1:8080/; sleep 0.5; done'
-# standard port scan (one source, many flows -> reputation rises -> host blocked):
+# standard port scan (expected: one source, many flows -> reputation rises -> host blocked):
 sudo ip netns exec fw-attacker nmap -sS -T4 -p 1-1000 10.10.1.1
 # SYN burst (bounded, lab only):
 sudo ip netns exec fw-attacker hping3 -S -p 8080 -i u2000 -c 1500 10.10.1.1
@@ -77,22 +82,22 @@ it cannot reproduce CICFlowMeter's exact timing and header conventions. So
 **raw per-flow scores in live mode are noisier than in replay** — some benign
 flows score high, and a scan's individual probe-flows score only medium.
 
-This is **train/serve skew**, a standard ML-deployment issue, and it is exactly
-why the adaptive layer matters: a port scan is many flows from *one* source, so
-even when individual flows are ambiguous, the per-host **reputation** and the
-"several suspicious flows in a window → escalate" logic block the scanning host.
-Present the replay dashboard for the clean quantitative story, and the live
-dashboard to show the engine acting on real packets end-to-end.
+This is **train/serve skew**, a standard ML-deployment issue, and it is why the
+adaptive layer is expected to matter: a port scan is many flows from *one*
+source, so even when individual flows are ambiguous, the per-host **reputation**
+and the "several suspicious flows in a window → escalate" logic should block the
+scanning host. This has not been measured yet. All reported numbers come from
+the replay evaluation.
 
-## Context layer (GeoIP + all report context features)
+## Context layer
 
-The firewall decision is more than the ML model. A **Context Analyzer**
-(`src/live/context.py`) computes, per source host, the contextual dimensions the
-report describes and combines them with the model output in the decision layer:
+A **Context Analyzer** (`src/live/context.py`) computes, per source host, the
+contextual dimensions the report describes. In replay they are shown alongside
+each decision; only the live `combine` mode feeds them into the decision:
 
 | Dimension | Signal |
 |---|---|
-| geographic_anomaly | GeoIP: external / foreign source (`src/live/geoip.py`) |
+| geographic_anomaly | tenant / internal / external source (`src/live/geoip.py`) |
 | device_trust | known tenant host vs. unknown source |
 | temporal_anomaly | connection outside the host's typical hours |
 | behavioural_score | connection volume vs. the host's baseline |
@@ -101,26 +106,25 @@ report describes and combines them with the model output in the decision layer:
 | protocol_deviation | source using a new protocol |
 | service_deviation | source touching many destination ports |
 
-**GeoIP is real** (`src/live/geoip.py`): it uses a MaxMind **GeoLite2-Country**
-database if one is present (set `GEOIP_DB=/path/GeoLite2-Country.mmdb`, or drop it
-in `data/`), giving real per-IP country lookup. Without a database it falls back
-to a real structural signal — tenant subnet (local) vs. internal vs. external /
-foreign address — which is what the isolated lab needs (its IPs are private).
+**Geographic signal** (`src/live/geoip.py`): the code can use a MaxMind
+**GeoLite2-Country** database if one is supplied (`GEOIP_DB=/path/GeoLite2-Country.mmdb`,
+or drop it in `data/`). No database is bundled, and every run so far used the
+**structural fallback**: tenant subnet (local) vs. internal vs. external address.
 The header shows which mode is active (`geo: maxmind:…` or `geo: structural`).
 
 **Fusion** (`display` vs `combine`, shown in the header):
 - `display` (replay default): all context dimensions are computed and shown per
   flow and per host, but the block decision uses the validated model risk, so the
-  replay metrics still match the paper (recall ≈ 99 %, FPR ≈ 5 %).
+  replay metrics match the reported results (recall ≈ 99 %, FPR ≈ 5 %).
 - `combine` (live default, or `--context combine`): context is fused into the
-  decision. The adjustment is scaled by model uncertainty, so a confident attack
-  stays blocked, an uncertain flow from a foreign/off-hours/untrusted context is
-  escalated, and one from a trusted context is cleared — context both catches
-  ambiguous attacks and reduces false positives, without collapsing recall.
+  decision. The adjustment is scaled by model uncertainty: the intent is that a
+  confident attack stays blocked, an uncertain flow from an external / off-hours /
+  untrusted context is escalated, and one from a trusted context is cleared. This
+  mode has **not been evaluated**, so its effect on recall and FPR is unmeasured.
 
 The dashboard's **Context analyzer** panel shows the dimension breakdown for the
 latest flagged flow (ML risk → context score → decision risk), and the top-hosts
-table shows each source's country/region and failed-connection rate.
+table shows each source's reputation, strikes and status.
 
 ## Files
 

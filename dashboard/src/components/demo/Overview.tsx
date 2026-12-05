@@ -35,7 +35,7 @@ export function KpiRow({ fw }: { fw: Firewall }) {
       <Kpi label="Benign blocked (FPR)" value={m.fpr.toFixed(1)} unit="%" sub={`${int(m.fp)} of ${int(m.fp + m.tn)} benign`} spark={kpi.fpr} color={ACTION_COLOR.BLOCK} />
       <Kpi label="Active rules" value={int(s.active_rule_count)} sub="block · rate-limit · quarantine" spark={kpi.rules} color={ACTION_COLOR.RATE_LIMIT} />
       <Kpi label="Quarantined hosts" value={int(s.quarantined)} sub={`of ${int(s.hosts_seen)} hosts`} spark={kpi.quarantined} color={ACTION_COLOR.QUARANTINE} />
-      <Kpi label="Decision latency" value={fw.latencyMean.toFixed(1)} unit="µs" sub="mean, recent flows (end-to-end)" spark={kpi.latency} color="var(--muted-foreground)" />
+      <Kpi label="Decision latency" value={fw.latencyMean.toFixed(1)} unit="µs" sub="mean runtime per flow (excl. model)" spark={kpi.latency} color="var(--muted-foreground)" />
     </div>
   );
 }

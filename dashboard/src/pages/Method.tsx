@@ -36,7 +36,7 @@ function Architecture() {
         <Arrow />
         <div className="grid gap-2">
           <Box title="Stateful firewall engine" sub="host reputation (EWMA) · adaptive threshold · rule lifecycle" tone="var(--accent-brand)" />
-          <Box title="Context analyzer" sub="geo · device · time · behaviour · failed conns · ports · protocols (per source host)" />
+          <Box title="Context analyzer" sub="geo · device · time · behaviour · failed conns · ports · protocols (per source host; display-only in replay)" />
         </div>
         <Arrow />
         <div className="rounded-[10px] border border-border bg-surface-1 p-3">
@@ -81,8 +81,8 @@ export default function Method() {
         <p className="num mb-2 text-[11px] uppercase tracking-[0.14em] text-brand">Method</p>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Deciding on who is talking, not just what one flow looks like</h1>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          A context-enhanced DNN scores every flow, a context analyzer adds where / when / how signals, and a stateful policy engine turns those scores into graduated, self-expiring nftables rules,
-          escalating repeat offenders all the way to quarantine.
+          A context-enhanced DNN scores every flow, and a stateful policy engine turns those scores into graduated, self-expiring nftables rules, escalating repeat offenders all the way to
+          quarantine. A context analyzer adds where / when / how signals per source; in the replay evaluation it is display-only and does not change decisions.
         </p>
       </header>
 

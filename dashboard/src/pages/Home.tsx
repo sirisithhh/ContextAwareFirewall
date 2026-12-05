@@ -33,7 +33,7 @@ export default function Home() {
             Blocks 99.2% of attacks at a 4.9% false-positive rate
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-            A context-enhanced DNN, a context analyzer and a stateful nftables policy engine working together on the held-out CSE-CIC-IDS2018 test set (
+            A context-enhanced DNN scores each flow, and a stateful policy engine with per-host reputation turns those scores into graduated nftables rules. Evaluated on the held-out CSE-CIC-IDS2018 test set (
             <span className="num">34,526</span> flows).
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -84,7 +84,9 @@ export default function Home() {
       </Container>
 
       <Container className="pb-20">
-        <SectionHeader eyebrow="Context analyzer" title="Eight context dimensions per source" />
+        <SectionHeader eyebrow="Context analyzer" title="Eight context dimensions per source">
+          Computed and shown for every flow. In the replay evaluation they explain decisions but do not change them; they feed the decision only in live &ldquo;combine&rdquo; mode, which has not been evaluated yet.
+        </SectionHeader>
         <ContextGrid />
       </Container>
 

@@ -93,7 +93,7 @@ export function AnalyticsTab({ fw }: { fw: Firewall }) {
           <p className="px-4 pb-3 text-[11px] text-faint">Square-root y-axis so the benign tail stays visible next to the attack peak.</p>
         </Card>
         <Card>
-          <CardHeader title="Decision latency" meta="engine, end-to-end incl. context" />
+          <CardHeader title="Decision latency" meta="runtime per flow incl. context; model scores precomputed in replay" />
           <div className="grid grid-cols-3 gap-2 p-4">
             <Stat label="Mean" value={`${a.latency.mean.toFixed(1)} µs`} />
             <Stat label="p50" value={`${a.latency.p50.toFixed(1)} µs`} />

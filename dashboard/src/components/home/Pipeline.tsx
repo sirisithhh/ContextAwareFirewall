@@ -2,7 +2,7 @@ import { Activity, Brain, Gauge, Layers, ShieldCheck, Terminal, type LucideIcon 
 
 const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Activity, title: "Network flow", text: "77 CICFlowMeter features per flow." },
-  { icon: Layers, title: "Context features", text: "+14 contextual features, plus a per-source context analyzer." },
+  { icon: Layers, title: "Context features", text: "+14 contextual flow features fed to the model." },
   { icon: Brain, title: "DNN", text: "Context-enhanced DNN outputs an attack probability." },
   { icon: Gauge, title: "Risk engine", text: "Model risk 0–100 fused with host reputation (EWMA, α = 0.3)." },
   { icon: ShieldCheck, title: "Stateful firewall", text: "Adaptive threshold picks ALLOW, MONITOR, RATE_LIMIT, BLOCK or QUARANTINE." },

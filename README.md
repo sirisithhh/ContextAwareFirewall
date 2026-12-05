@@ -4,9 +4,9 @@
 
 **A machine-learning firewall for cloud workloads that decides on *who* is talking, not just *what* a single flow looks like.**
 
-A context-enhanced DNN scores every flow, a context analyzer adds where/when/how signals,
-and a stateful policy engine turns those scores into graduated, self-expiring nftables rules,
-escalating repeat offenders all the way to quarantine.
+A context-enhanced DNN scores every flow, and a stateful policy engine with per-host reputation
+turns those scores into graduated, self-expiring nftables rules, escalating repeat offenders
+all the way to quarantine. A context analyzer explains each decision with where/when/how signals.
 
 ![Python](https://img.shields.io/badge/python-3.10-3776AB?logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.10-FF6F00?logo=tensorflow&logoColor=white)
@@ -36,7 +36,7 @@ escalating repeat offenders all the way to quarantine.
 - **Graduated response, not just block/allow.** `ALLOW → MONITOR → RATE_LIMIT → BLOCK → QUARANTINE`, with false-positive controls that cut benign disruption from 24.3 % to **7.7 %**.
 - **Real enforcement path.** Rule changes are emitted as nftables commands: dry-run by default, `--apply` to install them.
 - **Operations console.** A live web dashboard replays 34,526 real test flows through the engine, with per-flow decision paths, host drill-downs, the active rule table and live analytics.
-- **Microsecond decisions.** Mean policy-engine latency is about 1.2 µs per flow in batch evaluation and about 30 µs per flow end-to-end in the dashboard runtime, context analysis included.
+- **Microsecond decisions.** Mean policy-engine latency is about 1.2 µs per flow in batch evaluation, and roughly 15–30 µs per flow in the dashboard runtime with context analysis. Both exclude DNN inference (replay uses precomputed scores; batch DNN inference is about 5 µs per record).
 
 ## 📊 Results
 
@@ -142,7 +142,7 @@ When no backend answers, for example on static hosting, the live demo falls back
 | **Overview** | Flows, recall, FPR, active rules, quarantined hosts and latency with sparklines; live decision feed; action mix; decisions over time; context analyzer; top hosts |
 | **Flows** | Searchable, filterable log with true vs. predicted label, ML risk, decision risk, adaptive threshold, action, rule ID and reason |
 | **Hosts** | Every source host by reputation, flows or strikes. Drill down into reputation history, issued rules and every flow it sent |
-| **Firewall rules** | The live nftables rule set: block, rate-limit and quarantine rules with hits and time-to-expiry |
+| **Firewall rules** | The rules the engine generates (block, rate-limit, quarantine) with hits and time-to-expiry. Dry-run in replay; installed in nftables only with `--apply-rules` |
 | **Analytics** | Block rate by attack class, confusion matrix with recall, precision, FPR and accuracy, decision-risk histogram, latency percentiles |
 
 Click any flow to open its **decision path**, which shows ML risk, decision risk and the adaptive threshold over the allow / rate-limit / block zones, along with the reason and the eight context meters.
@@ -179,6 +179,8 @@ Click any flow to open its **decision path**, which shows ML risk, decision risk
 
 An isolated network-namespace lab lets the engine act on **real packets** without touching the real network. It uses reserved documentation ranges (`10.10.x.x`, `203.0.113.x`).
 
+> **Status:** the lab and live capture are implemented but **not yet validated** end-to-end. No lab results are reported, and the reported metrics all come from the replay evaluation. Live mode also needs a Keras 3 environment (see [Known limitations](#️-known-limitations)).
+
 ```bash
 sudo bash lab/setup_lab.sh                      # attacker + client namespaces
 sudo ~/venvs/firewall/bin/python lab/victim_server.py --host 10.10.1.1 --host 10.10.2.1 --port 8080 &
@@ -199,7 +201,7 @@ flowchart LR
     C --> D[Risk engine<br/>model risk 0-100]
     A -. source host .-> E[Context analyzer<br/>geo · device · time · behaviour<br/>failed conns · ports · protocols]
     D --> F{Stateful firewall engine}
-    E --> F
+    E -. live combine mode only .-> F
     F -->|host reputation EWMA<br/>adaptive threshold| G[ALLOW · MONITOR · RATE_LIMIT · BLOCK]
     G -->|repeat offender| H[QUARANTINE]
     G --> I[(nftables rules<br/>TTL + escalation)]
@@ -219,7 +221,7 @@ For every flow, the engine in `src/firewall/engine.py` does the following:
    - rate-limit, rather than drop, a reputable host's first alert
 7. **Enforcement.** Rule changes are written as nftables commands, which are only applied with `--apply` / `--apply-rules`.
 
-The context analyzer (`src/live/context.py`) scores eight dimensions per source:
+The context analyzer (`src/live/context.py`) scores eight dimensions per source. In the replay evaluation these scores are **display-only**: they explain each decision but do not change it, so the reported results come from the DNN plus the stateful engine. Only the live runtime's `combine` mode (0.70 × model risk + 0.30 × context risk) feeds them into the decision, and that mode has not been evaluated yet. No GeoIP database is bundled, so the geographic signal uses the subnet-based fallback.
 
 | Dimension | Signal |
 |---|---|

@@ -77,7 +77,7 @@ export function RulesTab({ fw, onOpenHost }: { fw: Firewall; onOpenHost: (ip: st
         </div>
       )}
       <p className="border-t border-border px-4 py-2 text-[11px] text-faint">
-        Expiry counts down in engine time. BLOCK TTLs double with each strike (up to 3,600 s); quarantine is permanent.
+        Rules the engine generates. In replay they are dry-run (nothing is installed); they are applied to nftables only with --apply-rules. Expiry counts down in engine time. BLOCK TTLs double with each strike (up to 3,600 s); quarantine is permanent.
       </p>
     </Card>
   );

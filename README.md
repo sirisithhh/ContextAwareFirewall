@@ -212,7 +212,7 @@ For every flow, the engine in `src/firewall/engine.py` does the following:
 
 1. **Fast path.** If the source host already has an active block or quarantine rule, the flow is dropped by that rule with no inference needed.
 2. **Risk fusion.** It combines the flow's model risk (weight 0.75) with the host's reputation (weight 0.25). Reputation is an EWMA of past risk with α = 0.3, plus a connection-rate penalty.
-3. **Adaptive threshold.** The base block threshold is 0.79. It tightens by 0.05 per prior strike (floor 0.55), so hosts with earlier violations are blocked sooner.
+3. **Adaptive threshold.** The base block threshold is 0.79. It tightens by 0.05 per prior strike (floor 0.60, the rate-limit threshold), so hosts with earlier violations are blocked sooner.
 4. **Graduated action.** The result is `ALLOW`, `MONITOR`, `RATE_LIMIT` or `BLOCK`, so suspicious traffic can be throttled instead of dropped outright.
 5. **Rule lifecycle.** Blocks install a host rule with a TTL that doubles on each strike, up to 3,600 s. After 3 strikes with reputation ≥ 0.5 the host is **quarantined** permanently.
 6. **False-positive controls**, selected on validation:

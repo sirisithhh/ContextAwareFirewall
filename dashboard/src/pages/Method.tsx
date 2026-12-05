@@ -58,7 +58,7 @@ function Architecture() {
 const STEPS: { title: string; body: string; params?: string[] }[] = [
   { title: "Fast path", body: "If the source host already has an active block or quarantine rule, the flow is dropped by that rule with no inference needed." },
   { title: "Risk fusion", body: "Combines the flow's model risk with the host's reputation. Reputation is an EWMA of past risk plus a connection-rate penalty.", params: ["model risk weight 0.75", "reputation weight 0.25", "EWMA α = 0.3"] },
-  { title: "Adaptive threshold", body: "The block threshold is lowered for hosts with earlier violations.", params: ["base 0.79", "−0.05 per strike", "floor 0.55"] },
+  { title: "Adaptive threshold", body: "The block threshold is lowered for hosts with earlier violations.", params: ["base 0.79", "−0.05 per strike", "floor 0.60"] },
   { title: "Graduated action", body: "The result is ALLOW, MONITOR, RATE_LIMIT or BLOCK, so suspicious traffic can be throttled instead of dropped outright." },
   { title: "Rule lifecycle", body: "Blocks install a host rule with a TTL that doubles on each strike. Repeat offenders with high reputation are quarantined permanently.", params: ["TTL ×2 per strike, ≤ 3,600 s", "quarantine after 3 strikes", "reputation ≥ 0.5"] },
   { title: "False-positive controls", body: "Selected on validation: never ban hosts with reputation below 0.5, let very-low-risk flows (< 0.25) through during a ban, and rate-limit rather than drop a reputable host's first alert." },
